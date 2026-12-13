@@ -46,18 +46,14 @@ const WAKE_IMMEDIATELY: u32 = 0;
 
 // --------------------------------------------------------------------- state
 
-/// What the panel asked the after-callback to do, applied on the next instruction.
-#[derive(Clone, Copy, PartialEq, Debug)]
-enum Request {
-    Pause,
-    Resume,
-    /// Run this many instructions, then park again.
-    Step(i32),
-}
-
+/// What the panel did to a script.
+///
+/// Nothing here is a queue: Pause and Resume are the write itself (the wake-time field), and
+/// Step is `paused` plus a `budget`. A request applied by a later instruction cannot work,
+/// because a parked script never reaches one - it would fire after whatever unparked it
+/// instead, and undo that write.
 #[derive(Default)]
 struct Control {
-    request: Option<Request>,
     /// The parking is ours: the panel may resume the script.
     paused: bool,
     /// Instructions still to run before parking again.
@@ -202,7 +198,7 @@ fn refresh_active(state: &State) {
     let mut watched = state
         .scripts
         .iter()
-        .filter(|script| script.trace || script.control.paused || script.control.request.is_some())
+        .filter(|script| script.trace || script.control.paused)
         .map(|script| script.ptr);
 
     let first = watched.next().unwrap_or(0);
@@ -337,37 +333,6 @@ fn after_opcode(script: *mut CRunningScript, _opcode: u32, result: i8) -> i8 {
     };
 
     let wake = unsafe { &mut (*script).m_nWakeTime };
-
-    if let Some(request) = entry.control.request.take() {
-        return match request {
-            Request::Pause => {
-                entry.control.paused = true;
-                entry.control.budget = 0;
-                entry.control.remember_wake(*wake);
-                *wake = SUSPENDED_WAKE_TIME;
-                OR_INTERRUPT
-            }
-            Request::Resume => {
-                entry.control.paused = false;
-                entry.control.budget = 0;
-                *wake = entry.control.saved_wake.take().unwrap_or(WAKE_IMMEDIATELY);
-                OR_NONE
-            }
-            Request::Step(count) => {
-                entry.control.paused = true;
-                entry.control.budget = (count - 1).max(0);
-                // Stepping means "run now": the remaining wait is deliberately dropped.
-                entry.control.saved_wake = None;
-                if entry.control.budget > 0 {
-                    *wake = WAKE_IMMEDIATELY;
-                    OR_NONE
-                } else {
-                    *wake = SUSPENDED_WAKE_TIME;
-                    OR_INTERRUPT
-                }
-            }
-        };
-    }
 
     if !entry.control.paused {
         return result;

@@ -6,7 +6,7 @@
 
 use imgui::{Condition, ListClipper, MouseCursor, StyleColor, Ui, WindowFocusedFlags};
 
-use crate::debug::{LocalTypes, Pane, Request, ScriptDebug, SlotType, State};
+use crate::debug::{LocalTypes, Pane, ScriptDebug, SlotType, State};
 use crate::icons::Icon;
 use crate::nav::{moved_row, Intent, RowMove};
 use crate::sdk::*;
@@ -915,10 +915,14 @@ fn follow(entry: &mut ScriptDebug) {
 /// The write is what parks it: the engine skips a thread whose wake time is in the future.
 /// It only happens on a pointer CLEO still owns - a script that ended leaves its address
 /// behind, and a write through it is a write into whatever took the memory.
+///
+/// Nothing is queued for the after-opcode callback: a parked script never reaches one, so the
+/// queue entry would sit there until some other action unparked the script, and then park it
+/// again on its first instruction.
 fn park(entry: &mut ScriptDebug, script: *mut CRunningScript) {
     let wake = unsafe { (*script).m_nWakeTime };
-    entry.control.request = Some(Request::Pause);
     entry.control.paused = true;
+    entry.control.budget = 0; // a pause ends a step in progress
     entry.control.remember_wake(wake);
     if crate::threads::alive(script) {
         unsafe { (*script).m_nWakeTime = SUSPENDED_WAKE_TIME };
@@ -926,9 +930,13 @@ fn park(entry: &mut ScriptDebug, script: *mut CRunningScript) {
 }
 
 /// Let the parked script run again, on the clock it was parked with.
+///
+/// The write is the whole resume; nothing is queued for the after-opcode callback, or the
+/// instruction that follows would overwrite the wake time just restored (and a `wait` there
+/// would be cancelled).
 fn release(entry: &mut ScriptDebug, script: *mut CRunningScript) {
-    entry.control.request = Some(Request::Resume);
     entry.control.paused = false;
+    entry.control.budget = 0;
     let wake = entry.control.saved_wake.take().unwrap_or(0);
     follow(entry);
     if crate::threads::alive(script) {
@@ -939,9 +947,9 @@ fn release(entry: &mut ScriptDebug, script: *mut CRunningScript) {
 /// Run one instruction, then park again.
 ///
 /// A script sitting on a long `wait` is woken for that one instruction, which is why the
-/// wake time is set here rather than left to the callback.
+/// wake time is set here rather than left to the callback. The after-opcode callback spends
+/// the budget and parks the script again, one instruction later.
 fn step(entry: &mut ScriptDebug, script: *mut CRunningScript) {
-    entry.control.request = Some(Request::Step(1));
     entry.control.paused = true;
     entry.control.budget = 1;
     entry.control.saved_wake = None;
