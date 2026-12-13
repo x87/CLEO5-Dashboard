@@ -1,3 +1,8 @@
+## 0.2.3
+
+- fix script pause and resume: a resumed script could skip its remaining wait time, and a paused one could pause itself again later
+- disable script stepping while the game is paused (menu, cutscene or a script breakpoint)
+
 ## 0.2.2
 
 - fix a crash on game exit
