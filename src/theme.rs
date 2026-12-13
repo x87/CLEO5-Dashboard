@@ -904,8 +904,12 @@ pub fn scrolled_up(ui: &Ui) -> bool {
 
 /// Show `tooltip` while the previous item is hovered. Has to be called right after that
 /// item: ImGui's "last item" decides whether the tooltip shows.
+///
+/// `ALLOW_WHEN_DISABLED` because a greyed control is exactly where a hint is worth most - a
+/// mission script's Pause, or Step while the game is paused - and ImGui reports no hover for
+/// a disabled item without the flag.
 pub fn hint(ui: &Ui, tooltip: &str) {
-    if !ui.is_item_hovered() {
+    if !ui.is_item_hovered_with_flags(imgui::ItemHoveredFlags::ALLOW_WHEN_DISABLED) {
         return;
     }
 

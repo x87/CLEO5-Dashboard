@@ -481,6 +481,11 @@ pub mod debug {
     pub const TIP_PAUSE: &str = "Stops the script. F5";
     pub const TIP_RESUME: &str = "Lets the script run again. F5";
     pub const TIP_STEP: &str = "Runs next instruction, then stops. F10";
+    /// Why Step cannot do anything right now: the engine is stopped, so no script runs.
+    /// Not a lock - releasing the breakpoint (or closing the menu) makes it work again.
+    pub const TIP_ENGINE_PAUSED: &str =
+        "The game is paused (menu, cutscene, or a CLEO script breakpoint), so no script is running.\n\
+         Step takes effect once the game runs again.";
     /// Why the two controls are greyed out: a mission script is the one script they refuse.
     pub const TIP_LOCKED: &str =
         "A mission script: parking it mid-mission leaves the mission state inconsistent.\n\

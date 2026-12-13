@@ -118,6 +118,18 @@ pub const SUSPENDED_WAKE_TIME: u32 = 0xFFFFFFFF;
 /// San Andreas 1.0 US only, like the rest of this overlay.
 pub const TIMER_MS: usize = 0xB7CB84;
 
+/// `CTimer::m_CodePause` / `CTimer::m_UserPause`: the two switches that stop the whole game,
+/// script processing included - `CTheScripts::Process` is not called while either is set.
+/// A script can set the first (CLEO's DebugUtils breakpoint does, and a cutscene does), the
+/// menu the second.
+pub const CODE_PAUSE: usize = 0xB7CB48;
+pub const USER_PAUSE: usize = 0xB7CB49;
+
+/// Whether the engine is stopped right now, which is why a stepped script cannot move.
+pub fn engine_paused() -> bool {
+    unsafe { *(CODE_PAUSE as *const u8) != 0 || *(USER_PAUSE as *const u8) != 0 }
+}
+
 /// `CTheScripts::pActiveScripts`: the head of the engine's thread list. CLEO adds its own
 /// scripts to the same list, so one walk yields the game's threads and CLEO's together.
 pub const ACTIVE_SCRIPTS: usize = 0xA8B42C;

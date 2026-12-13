@@ -935,9 +935,8 @@ fn park(entry: &mut ScriptDebug, script: *mut CRunningScript) {
 /// instruction that follows would overwrite the wake time just restored (and a `wait` there
 /// would be cancelled).
 fn release(entry: &mut ScriptDebug, script: *mut CRunningScript) {
-    entry.control.paused = false;
-    entry.control.budget = 0;
     let wake = entry.control.saved_wake.take().unwrap_or(0);
+    entry.control.paused = false;
     follow(entry);
     if crate::threads::alive(script) {
         unsafe { (*script).m_nWakeTime = wake };
@@ -972,6 +971,9 @@ fn buttons(ui: &Ui, entry: &mut ScriptDebug, script: *mut CRunningScript, keys: 
     // error. The way out is the same, so the button is live either way.
     let parked = entry.control.paused || wake == SUSPENDED_WAKE_TIME;
     let blocked = mission_locked(script);
+    // A step only lands when the engine runs the script, so it is not offered while the whole
+    // game is stopped (menu, cutscene, a CLEO breakpoint): nothing would move.
+    let engine_stopped = engine_paused();
 
     // The keys stand down wherever the buttons do.
     if !blocked {
@@ -982,7 +984,7 @@ fn buttons(ui: &Ui, entry: &mut ScriptDebug, script: *mut CRunningScript, keys: 
                 park(entry, script);
             }
         }
-        if keys.step {
+        if keys.step && !engine_stopped {
             step(entry, script);
         }
     }
@@ -1020,14 +1022,24 @@ fn buttons(ui: &Ui, entry: &mut ScriptDebug, script: *mut CRunningScript, keys: 
     ui.same_line_with_spacing(0.0, 14.0);
 
     // Step works from any state, including a script parked by somebody else: walking one is
-    // how it is read, not how it is started.
+    // how it is read, not how it is started. It cannot work while the engine is stopped, so
+    // it says why instead of taking a click that would only land once the game runs again.
     {
-        let _disabled = ui.begin_disabled(blocked);
+        let _disabled = ui.begin_disabled(blocked || engine_stopped);
         if theme::flat_button_icon(ui, crate::icons::Icon::ArrowDown, strings::debug::STEP) {
             step(entry, script);
         }
     }
-    theme::hint(ui, if blocked { strings::debug::TIP_LOCKED } else { strings::debug::TIP_STEP });
+    theme::hint(
+        ui,
+        if blocked {
+            strings::debug::TIP_LOCKED
+        } else if engine_stopped {
+            strings::debug::TIP_ENGINE_PAUSED
+        } else {
+            strings::debug::TIP_STEP
+        },
+    );
     ui.same_line_with_spacing(0.0, 6.0);
     key_label(ui, strings::keys::STEP);
 
