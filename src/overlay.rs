@@ -116,19 +116,25 @@ pub unsafe fn zero_mouse_delta() {
 
 static ORIG_MOUSE_POLL: AtomicUsize = AtomicUsize::new(0);
 
+/// `char __thiscall CPad::UpdateMouse(CPad* this)`: `this` arrives in ECX. The trampoline
+/// expects it there too, so the detour must pass it through explicitly instead of letting
+/// the thread's register be clobbered by Rust code.
+type MousePollFn = unsafe extern "thiscall" fn(*mut u8) -> u8;
+
 /// Skipped entirely while the menu is open: SA reads DirectInput, so filtering window
 /// messages is not enough to stop the game seeing movement.
-unsafe extern "C" fn mouse_poll_detour() {
+unsafe extern "thiscall" fn mouse_poll_detour(this: *mut u8) -> u8 {
     if is_open() && FREEZE_INPUT.load(Ordering::Relaxed) {
         zero_mouse_delta();
-        return;
+        return 0;
     }
 
     let original = ORIG_MOUSE_POLL.load(Ordering::Relaxed);
     if original != 0 {
-        let poll: unsafe extern "C" fn() = std::mem::transmute(original);
-        poll();
+        let poll: MousePollFn = std::mem::transmute(original);
+        return poll(this);
     }
+    0
 }
 
 pub fn install_input_freeze_hook() -> bool {

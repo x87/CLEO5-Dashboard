@@ -147,6 +147,13 @@ pub const MISSION_BLOCK_SIZE: usize = 0x10D88;
 /// CLEO's `MA_MISSION_BLOCK_REF` does with it.
 pub const MISSION_BLOCK_REF: usize = 0x004899D7;
 
+/// The mission block base, read unaligned from the loader instruction's operand. The
+/// address is odd, so a plain `usize` dereference trips Rust's alignment checks in debug
+/// builds; `read_unaligned` emits the same x86 load without the check.
+pub fn mission_block() -> usize {
+    unsafe { std::ptr::read_unaligned(MISSION_BLOCK_REF as *const usize) }
+}
+
 /// `CTheScripts::LargestMissionScriptSize`, from the SCM header: the biggest mission in the
 /// script file, which is also what the mission block is sized to hold.
 pub const LARGEST_MISSION_SIZE: usize = 0xA444C0;

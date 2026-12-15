@@ -102,7 +102,7 @@ fn queue() -> Vec<*mut CRunningScript> {
 /// until the game has read the SCM header.
 fn blocks() -> [(usize, usize); 2] {
     let scm = unsafe { CLEO_GetScmMainData() as usize };
-    let mission = unsafe { *(MISSION_BLOCK_REF as *const usize) };
+    let mission = mission_block();
     let mission_size = match unsafe { *(LARGEST_MISSION_SIZE as *const usize) } {
         0 => MISSION_BLOCK_SIZE,
         size => size,
@@ -140,7 +140,7 @@ fn mission_size(script: *mut CRunningScript) -> Option<usize> {
     // Only missions are loaded into the mission block; the threads `main.scm` starts run out
     // of the script block and have no entry in this table.
     let ip = unsafe { (*script).m_nIp };
-    let mission = unsafe { *(MISSION_BLOCK_REF as *const usize) };
+    let mission = mission_block();
     let (_, block_size) = block_of(mission)?;
     if ip < mission || ip >= mission + block_size {
         return None;
@@ -175,7 +175,7 @@ fn block_of(address: usize) -> Option<(usize, usize)> {
 
 /// Whether the code at `base` was loaded from `script.img` rather than `main.scm`.
 fn from_image(base: usize) -> bool {
-    let mission = unsafe { *(MISSION_BLOCK_REF as *const usize) };
+    let mission = mission_block();
     base >= mission && base < mission + MISSION_BLOCK_SIZE
 }
 
