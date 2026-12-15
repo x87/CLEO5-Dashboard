@@ -1,3 +1,8 @@
+## 0.2.4
+
+- add a **Diagnostic Dump** button in the header, writing `CLEO5.Diagnostics-<date>-<time>.txt` with running scripts, loaded modules, CLEO config, game/save info and log excerpts
+- fix a crash when opening or closing the overlay in debug builds
+
 ## 0.2.3
 
 - fix script pause and resume: a resumed script could skip its remaining wait time, and a paused one could pause itself again later
