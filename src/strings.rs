@@ -22,6 +22,23 @@ pub mod tabs {
 pub mod title_bar {
     pub const NAME: &str = "CLEO Dashboard";
     pub const LOGO: &str = "CD";
+
+    pub const DIAGNOSTIC_DUMP: &str = "Diagnostic Dump";
+    pub const DIAGNOSTIC_DUMP_FAILED: &str = "Diagnostic dump failed";
+
+    /// Tooltip of the header's diagnostic-dump button.
+    pub fn tip_diagnostic_dump(dir: &str) -> String {
+        format!(
+            "Writes a full diagnostic report to:\n{dir}\n\
+             Scripts, loaded modules, CLEO config, save and log excerpts.\n\
+             File name: CLEO5.Diagnostics-<date>-<time>.txt"
+        )
+    }
+
+    /// Transient title-bar notice shown after a dump was written.
+    pub fn dump_saved(file: &str) -> String {
+        format!("Saved: {file}")
+    }
 }
 
 pub mod keys {

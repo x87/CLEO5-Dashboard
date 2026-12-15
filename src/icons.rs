@@ -41,6 +41,8 @@ pub enum Icon {
     Close,
     /// `arrow-clockwise` - checking for updates.
     Refresh,
+    /// `download` - writing the diagnostic dump.
+    Download,
     /// `trash3` - clearing the trace.
     Trash,
     /// `clipboard` - copying the trace.
@@ -300,6 +302,24 @@ pub fn shapes(icon: Icon) -> Vec<Shape> {
             Shape::Disc([0.66, 0.50], 0.13),
             Shape::Line([0.08, 0.78], [0.92, 0.78], 0.07),
             Shape::Disc([0.44, 0.78], 0.13),
+        ],
+
+        // A tray with an arrow pointing into it, `download`.
+        Icon::Download => vec![
+            Shape::Line([0.50, 0.06], [0.50, 0.62], HAIR + 0.04),
+            Shape::Stroke(
+                vec![[0.24, 0.40], [0.50, 0.66], [0.76, 0.40]],
+                HAIR + 0.04,
+            ),
+            Shape::Stroke(
+                vec![
+                    [0.12, 0.62],
+                    [0.12, 0.90],
+                    [0.88, 0.90],
+                    [0.88, 0.62],
+                ],
+                HAIR + 0.04,
+            ),
         ],
 
         Icon::Refresh => {

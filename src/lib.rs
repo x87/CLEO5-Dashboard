@@ -9,6 +9,7 @@ mod app;
 mod chrome;
 mod dashboard_log;
 mod debug;
+mod diagnostics;
 mod highlight;
 mod hook_install;
 mod hook_probe;

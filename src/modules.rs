@@ -97,6 +97,12 @@ pub fn loaded() -> Arc<Vec<Module>> {
     Arc::clone(&cache.1)
 }
 
+/// A fresh module snapshot, bypassing the one-second cache the Libraries tab uses: the
+/// diagnostic dump should reflect what is loaded at the moment the button is pressed.
+pub fn snapshot() -> Vec<Module> {
+    enumerate()
+}
+
 /// Whether a module with this file name is loaded, case-insensitively. Matched on the last
 /// path component: the plugin may sit in a subdirectory of the game directory.
 pub fn is_loaded(file_name: &str) -> bool {

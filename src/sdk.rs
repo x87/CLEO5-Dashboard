@@ -97,6 +97,18 @@ pub const CB_OPCODE_BEFORE: u32 = 8;
 pub const CB_OPCODE_AFTER: u32 = 9;
 /// `CLEO::eCallbackId::Log`.
 pub const CB_LOG: u32 = 12;
+/// `CLEO::eCallbackId::GameBegin`, called with the 0-based save slot or `-1` for a new game.
+pub const CB_GAME_BEGIN: u32 = 0;
+/// `CLEO::eCallbackId::GameEnd`.
+pub const CB_GAME_END: u32 = 2;
+
+/// `CLEO::eGameVersion` values returned by [`CLEO_GetGameVersion`].
+pub const GV_US10: i32 = 0;
+pub const GV_US11: i32 = 1;
+pub const GV_EU10: i32 = 2;
+pub const GV_EU11: i32 = 3;
+pub const GV_STEAM: i32 = 4;
+pub const GV_UNK: i32 = -1;
 
 /// `CLEO::eLogLevel`. Only decides which `Log` callbacks hear a message; `CDebug::Trace` writes the
 /// text to `cleo.log` regardless.
@@ -117,6 +129,19 @@ pub const SUSPENDED_WAKE_TIME: u32 = 0xFFFFFFFF;
 /// `CTimer::m_snTimeInMilliseconds`, the clock `wait` compares its wake time against.
 /// San Andreas 1.0 US only, like the rest of this overlay.
 pub const TIMER_MS: usize = 0xB7CB84;
+
+/// `CTimer::m_FrameCounter`: the engine's render frame number.
+pub const FRAME_COUNTER: usize = 0xB7CB4C;
+
+/// `CClock::ms_nGameClockMonth` / `Days` / `Hours` / `Minutes`: the in-game clock.
+pub const GAME_CLOCK_MONTH: usize = 0xB70155;
+pub const GAME_CLOCK_DAYS: usize = 0xB70154;
+pub const GAME_CLOCK_HOURS: usize = 0xB70153;
+pub const GAME_CLOCK_MINUTES: usize = 0xB70152;
+
+/// `FrontEndMenuManager.m_nSelectedSaveGame`: the save slot the load menu last picked,
+/// signed and 0-based (`-1` when none).
+pub const SELECTED_SAVE_GAME: usize = 0xBA68A7;
 
 /// `CTimer::m_CodePause` / `CTimer::m_UserPause`: the two switches that stop the whole game,
 /// script processing included - `CTheScripts::Process` is not called while either is set.
@@ -174,14 +199,21 @@ pub type OpcodeHookBefore = unsafe extern "system" fn(*mut CRunningScript, u32) 
 pub type OpcodeHookAfter = unsafe extern "system" fn(*mut CRunningScript, u32, i8) -> i8;
 /// `void WINAPI OnLog(eLogLevel level, const char* msg)`.
 pub type LogHook = unsafe extern "system" fn(u32, *const i8);
+/// `void WINAPI OnGameBegin(DWORD saveSlot)`.
+pub type GameBeginHook = unsafe extern "system" fn(u32);
+/// `void WINAPI OnGameEnd()`.
+pub type GameEndHook = unsafe extern "system" fn();
 
 #[cfg_attr(target_arch = "x86", link(name = "CLEO"))]
 extern "stdcall" {
     pub fn CLEO_GetVersion() -> u32;
     pub fn CLEO_GetVersionStr() -> *const i8;
+    /// `CLEO::eGameVersion`: 0 = SA 1.0 US, 1 = 1.01 US, 2 = 1.0 EU, 3 = 1.01 EU, 4 = Steam.
+    pub fn CLEO_GetGameVersion() -> i32;
 
     // CLEO directories (null terminated absolute paths)
     pub fn CLEO_GetGameDirectory() -> *const i8;
+    pub fn CLEO_GetUserDirectory() -> *const i8;
     pub fn CLEO_GetCleoDirectory() -> *const i8;
     pub fn CLEO_GetLogDirectory() -> *const i8;
 

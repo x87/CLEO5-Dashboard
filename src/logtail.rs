@@ -564,7 +564,7 @@ fn filter_box(ui: &Ui, id: &str, filter: &mut String, focus: bool) {
 }
 
 /// Read the last `max_bytes` of `path`, keep `max_lines` lines, oldest first.
-fn read_tail(path: &Path, max_bytes: u64, max_lines: usize) -> std::io::Result<Vec<String>> {
+pub(crate) fn read_tail(path: &Path, max_bytes: u64, max_lines: usize) -> std::io::Result<Vec<String>> {
     let mut file = std::fs::File::open(path)?;
     let len = file.metadata()?.len();
     let start = len.saturating_sub(max_bytes);

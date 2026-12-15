@@ -751,6 +751,62 @@ pub fn open(key: &str, name: &str, kind: Kind) {
     let _ = db();
 }
 
+/// One open debugger window, as the diagnostic dump reports it.
+pub struct DiagnosticsScript {
+    pub key: String,
+    pub name: String,
+    pub kind: Kind,
+    pub ptr: usize,
+    pub trace: bool,
+    pub paused: bool,
+    /// The newest rendered lines, oldest first, capped by the caller's reader.
+    pub trace_lines: Vec<String>,
+    pub trace_total: usize,
+    pub trace_capacity: usize,
+    pub trace_dropped: usize,
+}
+
+pub struct DiagnosticsSnapshot {
+    pub scripts: Vec<DiagnosticsScript>,
+    pub last_error: Option<String>,
+}
+
+/// What the diagnostic dump needs to know about the script debugger: which windows are open,
+/// their state and the tail of their in-memory traces.
+pub fn diagnostics_snapshot(trace_lines: usize) -> DiagnosticsSnapshot {
+    let Ok(state) = state().lock() else {
+        return DiagnosticsSnapshot {
+            scripts: Vec::new(),
+            last_error: None,
+        };
+    };
+
+    let mut scripts = Vec::new();
+    for key in &state.windows {
+        let Some(script) = state.scripts.iter().find(|script| &script.key == key) else {
+            continue;
+        };
+        let skip = script.ring.len().saturating_sub(trace_lines);
+        scripts.push(DiagnosticsScript {
+            key: script.key.clone(),
+            name: script.name.clone(),
+            kind: script.kind,
+            ptr: script.ptr,
+            trace: script.trace,
+            paused: script.control.paused,
+            trace_lines: script.ring.iter().skip(skip).map(|line| line.text.clone()).collect(),
+            trace_total: script.ring.len(),
+            trace_capacity: script.ring.capacity(),
+            trace_dropped: script.ring.dropped(),
+        });
+    }
+
+    DiagnosticsSnapshot {
+        scripts,
+        last_error: state.last_error.clone(),
+    }
+}
+
 /// What the Scripts table badges a row with: is it traced, and is it parked by the panel.
 pub fn flags(key: &str) -> (bool, bool) {
     state()

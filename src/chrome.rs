@@ -3,6 +3,7 @@
 
 use imgui::Ui;
 
+use crate::diagnostics;
 use crate::icons::{self, Icon};
 use crate::overlay;
 use crate::settings;
@@ -42,8 +43,51 @@ pub fn title_bar(ui: &Ui, width: f32, click: bool) {
     draw_close(ui, close_min, close, hovering, mouse, click);
 }
 
-/// The CLEO version, the update button and the frame rate, right-aligned before the close
-/// button. Returns the x the group starts at, which is where the centred title must stop.
+/// Paint one of the title bar's text-and-icon buttons, which are hit-tested by hand.
+#[allow(clippy::too_many_arguments)]
+fn paint_text_button(
+    draw: &imgui::DrawListMut,
+    min: [f32; 2],
+    max: [f32; 2],
+    label: &str,
+    label_size: [f32; 2],
+    icon: Icon,
+    icon_size: f32,
+    hovered: bool,
+) {
+    if hovered {
+        draw.add_rect(
+            min,
+            max,
+            theme::with_alpha(theme::accent_color(), 0.16),
+        )
+        .filled(true)
+        .rounding(5.0)
+        .build();
+    }
+    let tint = if hovered {
+        theme::text_color()
+    } else {
+        theme::accent_color()
+    };
+    let middle = (min[1] + max[1]) * 0.5;
+    icons::draw(
+        draw,
+        icon,
+        [min[0] + 9.0, middle - icon_size * 0.5],
+        icon_size,
+        tint,
+    );
+    draw.add_text(
+        [min[0] + 9.0 + icon_size + 9.0, middle - label_size[1] * 0.5],
+        tint,
+        label,
+    );
+}
+
+/// The CLEO version, the update and dump buttons, their status notes and the frame rate,
+/// right-aligned before the close button. Returns the x the group starts at, which is where
+/// the centred title must stop.
 #[allow(clippy::too_many_arguments)]
 fn right_group(
     ui: &Ui,
@@ -55,6 +99,7 @@ fn right_group(
     click: bool,
 ) -> f32 {
     let gap = 16.0;
+    let button_gap = 12.0;
     let version = format!("CLEO {}", ptr_to_rust_str(unsafe { CLEO_GetVersionStr() }));
     let version_size = ui.calc_text_size(&version);
 
@@ -63,8 +108,18 @@ fn right_group(
     let label_size = ui.calc_text_size(label);
     let button_width = icon + 9.0 + label_size[0] + 18.0;
 
+    let dump_label = strings::title_bar::DIAGNOSTIC_DUMP;
+    let dump_label_size = ui.calc_text_size(dump_label);
+    let dump_width = icon + 9.0 + dump_label_size[0] + 18.0;
+
     let status_label = updates::status().label();
     let status_size = ui.calc_text_size(status_label);
+
+    let notice = diagnostics::notice();
+    let notice_size = notice
+        .as_ref()
+        .map(|(text, _)| ui.calc_text_size(text))
+        .unwrap_or([0.0, 0.0]);
 
     // The number is laid out three digits wide whatever it reads: the group is right-aligned,
     // so a varying width would step everything beside it sideways.
@@ -80,24 +135,45 @@ fn right_group(
     } else {
         12.0 + status_size[0]
     };
+    let notice_room = if notice.is_some() {
+        12.0 + notice_size[0]
+    } else {
+        0.0
+    };
     let fps_room = if show_fps {
         20.0 + fps_label_size[0] + 5.0 + fps_digits[0]
     } else {
         0.0
     };
-    let group = version_size[0] + gap * 2.0 + button_width + status_room + fps_room;
+    let group = version_size[0]
+        + gap * 2.0
+        + button_width
+        + button_gap
+        + dump_width
+        + status_room
+        + notice_room
+        + fps_room;
     let group_start = right_edge - 20.0 - group;
 
     let version_x = group_start;
     let rule_x = version_x + version_size[0] + gap;
     let button_min = [rule_x + gap, middle - (line + 10.0) * 0.5];
     let button_max = [button_min[0] + button_width, middle + (line + 10.0) * 0.5];
-    let status_x = button_max[0] + 12.0;
-    let fps_x = if status_label.is_empty() {
-        button_max[0]
-    } else {
-        status_x + status_size[0]
-    } + 20.0;
+    let dump_min = [button_max[0] + button_gap, button_min[1]];
+    let dump_max = [dump_min[0] + dump_width, button_max[1]];
+
+    // Left-to-right cursor after the two buttons: the update status, the dump notice, FPS.
+    let mut cursor = dump_max[0];
+    let status_x = cursor + 12.0;
+    if !status_label.is_empty() {
+        cursor = status_x + status_size[0];
+    }
+    let notice_x = notice.as_ref().map(|_| {
+        let x = cursor + 12.0;
+        cursor = x + notice_size[0];
+        x
+    });
+    let fps_x = cursor + 20.0;
 
     let line_y = |size: [f32; 2]| middle - size[1] * 0.5;
     let draw = ui.get_window_draw_list();
@@ -115,36 +191,34 @@ fn right_group(
     )
     .build();
 
-    let hovered = hovering && inside(button_min, button_max, mouse);
-    if hovered {
-        draw.add_rect(
-            button_min,
-            button_max,
-            theme::with_alpha(theme::accent_color(), 0.16),
-        )
-        .filled(true)
-        .rounding(5.0)
-        .build();
-    }
-    let tint = if hovered {
-        theme::text_color()
-    } else {
-        theme::accent_color()
-    };
-    icons::draw(
+    let update_hovered = hovering && inside(button_min, button_max, mouse);
+    paint_text_button(
         &draw,
-        Icon::Refresh,
-        [button_min[0] + 9.0, middle - icon * 0.5],
-        icon,
-        tint,
-    );
-    draw.add_text(
-        [button_min[0] + 9.0 + icon + 9.0, line_y(label_size)],
-        tint,
+        button_min,
+        button_max,
         label,
+        label_size,
+        Icon::Refresh,
+        icon,
+        update_hovered,
     );
-    if click && hovered {
+    if click && update_hovered {
         updates::check();
+    }
+
+    let dump_hovered = hovering && inside(dump_min, dump_max, mouse);
+    paint_text_button(
+        &draw,
+        dump_min,
+        dump_max,
+        dump_label,
+        dump_label_size,
+        Icon::Download,
+        icon,
+        dump_hovered,
+    );
+    if click && dump_hovered {
+        let _ = diagnostics::write_dump();
     }
 
     if !status_label.is_empty() {
@@ -155,6 +229,18 @@ fn right_group(
         );
     }
 
+    if let (Some((text, error)), Some(x)) = (&notice, notice_x) {
+        draw.add_text(
+            [x, line_y(notice_size)],
+            if *error {
+                theme::error_color()
+            } else {
+                theme::success_color()
+            },
+            text.as_str(),
+        );
+    }
+
     if show_fps {
         draw.add_text([fps_x, line_y(fps_label_size)], theme::dim_color(), fps_label);
         draw.add_text(
@@ -162,6 +248,14 @@ fn right_group(
             theme::text_color(),
             fps_value.as_str(),
         );
+    }
+    drop(draw);
+
+    if dump_hovered {
+        let tip = strings::title_bar::tip_diagnostic_dump(&diagnostics::dump_directory());
+        ui.tooltip(|| {
+            ui.text(tip);
+        });
     }
 
     group_start

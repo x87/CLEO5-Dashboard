@@ -10,6 +10,7 @@ use imgui::{Condition, Context, StyleVar, Ui};
 use crate::chrome;
 use crate::dashboard_log;
 use crate::debug;
+use crate::diagnostics;
 use crate::icons;
 use crate::nav::{Intent, Nav};
 use crate::overlay;
@@ -210,6 +211,10 @@ impl ImguiRenderLoop for Dashboard {
         // Opcode callbacks for the per-script debug view. They return immediately unless a
         // script is being traced, so they cost one atomic load while nobody is debugging.
         debug::install();
+
+        // Session callbacks for the diagnostic dump: the save slot a game session started
+        // from is reported once by CLEO, so the dump remembers it instead of guessing.
+        diagnostics::install();
 
         if current.open_on_start {
             overlay::set_open(true);
