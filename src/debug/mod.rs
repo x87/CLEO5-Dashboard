@@ -306,22 +306,22 @@ extern "system" fn on_opcode_before(script: *mut CRunningScript, opcode: u32) ->
 
 /// The after-opcode callback: applies pause/step and returns `OR_INTERRUPT` to stop the
 /// script's loop right here.
-extern "system" fn on_opcode_after(script: *mut CRunningScript, opcode: u32, result: i8) -> i8 {
+extern "system" fn on_opcode_after(script: *mut CRunningScript, opcode: u32, _result: i8) -> i8 {
     // Inside the engine's script loop, through CLEO's callback: a panic unwinding out of it
     // aborts the game, so it is caught here.
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        after_opcode(script, opcode, result)
+        after_opcode(script, opcode)
     }))
-    .unwrap_or(result)
+    .unwrap_or(OR_NONE)
 }
 
-fn after_opcode(script: *mut CRunningScript, _opcode: u32, result: i8) -> i8 {
+fn after_opcode(script: *mut CRunningScript, _opcode: u32) -> i8 {
     if !ACTIVE.load(Ordering::Relaxed) || script.is_null() || !watching(script) {
-        return result;
+        return OR_NONE;
     }
 
     let Ok(mut state) = state().try_lock() else {
-        return result;
+        return OR_NONE;
     };
 
     let Some(entry) = state
@@ -329,13 +329,13 @@ fn after_opcode(script: *mut CRunningScript, _opcode: u32, result: i8) -> i8 {
         .iter_mut()
         .find(|entry| is_script(entry, script))
     else {
-        return result;
+        return OR_NONE;
     };
 
     let wake = unsafe { &mut (*script).m_nWakeTime };
 
     if !entry.control.paused {
-        return result;
+        return OR_NONE;
     }
 
     // Paused between instructions: run the rest of the step budget, then park again.

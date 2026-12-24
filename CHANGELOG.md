@@ -1,3 +1,8 @@
+
+## 0.2.5
+
+- avoid unnecessary side-effects when processing the callbacks from CLEO 5
+
 ## 0.2.4
 
 - add a **Diagnostic Dump** button in the header, writing `CLEO5.Diagnostics-<date>-<time>.txt` with running scripts, loaded modules, CLEO config, game/save info and log excerpts
