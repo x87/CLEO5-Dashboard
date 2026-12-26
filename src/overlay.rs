@@ -24,6 +24,9 @@ const MOUSE_STATE_SIZE: usize = 0x14;
 const CPAD_MOUSE_POLL: usize = 0x53F3C0;
 
 pub static IS_OPEN: AtomicBool = AtomicBool::new(false);
+/// A standalone popup (the CLEO error window) wants the cursor and mouse look stopped
+/// without opening the full menu sheet.
+pub static POPUP_CAPTURE: AtomicBool = AtomicBool::new(false);
 /// The `Release mouse cursor` setting.
 pub static RELEASE_CURSOR: AtomicBool = AtomicBool::new(true);
 /// The `Freeze game input` setting.
@@ -38,6 +41,28 @@ static SAVED_CLIP: Mutex<Option<RECT>> = Mutex::new(None);
 
 pub fn is_open() -> bool {
     IS_OPEN.load(Ordering::Relaxed)
+}
+
+/// Whether any Dashboard UI currently owns the mouse/input: the menu or a standalone popup.
+pub fn is_capturing() -> bool {
+    is_open() || POPUP_CAPTURE.load(Ordering::Relaxed)
+}
+
+/// Enable/disable pointer capture for a standalone popup without touching the menu state.
+pub fn set_popup_capture(on: bool) {
+    let was = POPUP_CAPTURE.swap(on, Ordering::Relaxed);
+    if was == on {
+        return;
+    }
+
+    if !on && !is_open() {
+        unsafe {
+            let _ = call_clip_cursor(std::ptr::null());
+        }
+        if let Ok(mut saved) = SAVED_CLIP.lock() {
+            *saved = None;
+        }
+    }
 }
 
 pub fn set_open(open: bool) {
@@ -61,7 +86,7 @@ pub fn set_open(open: bool) {
 }
 
 unsafe extern "system" fn clip_cursor_detour(rect: *const RECT) -> BOOL {
-    if is_open() && RELEASE_CURSOR.load(Ordering::Relaxed) {
+    if is_capturing() && RELEASE_CURSOR.load(Ordering::Relaxed) {
         if !rect.is_null() {
             if let Ok(mut saved) = SAVED_CLIP.lock() {
                 *saved = Some(*rect);
@@ -76,7 +101,7 @@ unsafe extern "system" fn clip_cursor_detour(rect: *const RECT) -> BOOL {
 }
 
 unsafe extern "system" fn set_cursor_pos_detour(x: i32, y: i32) -> BOOL {
-    if is_open() && RELEASE_CURSOR.load(Ordering::Relaxed) {
+    if is_capturing() && RELEASE_CURSOR.load(Ordering::Relaxed) {
         // The game re-centres the cursor every frame for mouse look; swallow it.
         return BOOL(1);
     }
@@ -124,7 +149,7 @@ type MousePollFn = unsafe extern "thiscall" fn(*mut u8) -> u8;
 /// Skipped entirely while the menu is open: SA reads DirectInput, so filtering window
 /// messages is not enough to stop the game seeing movement.
 unsafe extern "thiscall" fn mouse_poll_detour(this: *mut u8) -> u8 {
-    if is_open() && FREEZE_INPUT.load(Ordering::Relaxed) {
+    if is_capturing() && FREEZE_INPUT.load(Ordering::Relaxed) {
         zero_mouse_delta();
         return 0;
     }

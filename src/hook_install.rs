@@ -17,6 +17,7 @@ use crate::app::Dashboard;
 use crate::dashboard_log;
 use crate::debug;
 use crate::diagnostics;
+use crate::errors;
 use crate::hook_probe;
 use crate::overlay;
 
@@ -29,6 +30,7 @@ pub unsafe extern "system" fn DllMain(hmodule: HINSTANCE, reason: u32, _reserved
         }
         debug::unregister();
         diagnostics::unregister();
+        errors::unregister();
         return;
     }
 

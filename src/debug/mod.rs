@@ -175,8 +175,104 @@ static WATCH: AtomicUsize = AtomicUsize::new(0);
 /// The command database, parsed on first use.
 static DB: OnceLock<Option<Db>> = OnceLock::new();
 
+/// How many executed instructions the always-on error trace keeps for the current script.
+const TRACE_CAPACITY: usize = 64;
+
+struct GlobalTrace {
+    owner: usize,
+    head: usize,
+    count: usize,
+    entries: [(u32, u16); TRACE_CAPACITY],
+}
+
+static GLOBAL_TRACE: OnceLock<Mutex<GlobalTrace>> = OnceLock::new();
+
+fn global_trace() -> &'static Mutex<GlobalTrace> {
+    GLOBAL_TRACE.get_or_init(|| {
+        Mutex::new(GlobalTrace {
+            owner: 0,
+            head: 0,
+            count: 0,
+            entries: [(0, 0); TRACE_CAPACITY],
+        })
+    })
+}
+
+/// Record one opcode for the always-on error trace. Only the most recent script is kept; a
+/// different script resets the ring, matching the "one script at a time" budget.
+fn record_global_trace(script: *mut CRunningScript, opcode: u16) {
+    let Ok(mut trace) = global_trace().try_lock() else {
+        return;
+    };
+    let owner = script as usize;
+    if trace.owner != owner {
+        trace.owner = owner;
+        trace.head = 0;
+        trace.count = 0;
+    }
+
+    let ip = unsafe { (*script).m_nIp as *const u8 };
+    let offset = base_offset(script, ip);
+    let head = trace.head;
+    trace.entries[head] = (offset, opcode & 0x7FFF);
+    trace.head = (head + 1) % TRACE_CAPACITY;
+    if trace.count < TRACE_CAPACITY {
+        trace.count += 1;
+    }
+}
+
+/// Snapshot the always-on trace for `script`, oldest first. Empty when the ring currently
+/// belongs to another script (or there is none).
+pub(crate) fn trace_snapshot(script: *mut CRunningScript) -> Vec<(u32, u16)> {
+    let Ok(trace) = global_trace().try_lock() else {
+        return Vec::new();
+    };
+    if trace.owner != script as usize || trace.count == 0 {
+        return Vec::new();
+    }
+
+    let start = (trace.head + TRACE_CAPACITY - trace.count) % TRACE_CAPACITY;
+    (0..trace.count)
+        .map(|index| trace.entries[(start + index) % TRACE_CAPACITY])
+        .collect()
+}
+
+/// Drop the always-on trace, e.g. when the error window that reads it is disabled.
+pub(crate) fn clear_global_trace() {
+    if let Ok(mut trace) = global_trace().lock() {
+        trace.owner = 0;
+        trace.head = 0;
+        trace.count = 0;
+    }
+}
+
 fn db() -> Option<&'static Db> {
     DB.get_or_init(db::load).as_ref()
+}
+
+/// Decode a snapshot of executed opcodes taken by Dashboard's trace ring into readable
+/// lines. `bytes` is the script block starting at its base, and `trace` holds
+/// `(offset, opcode)` pairs recorded by [`record_global_trace`].
+pub(crate) fn format_trace_entries(bytes: &[u8], trace: &[(u32, u16)]) -> Vec<String> {
+    if bytes.is_empty() || trace.is_empty() {
+        return trace
+            .iter()
+            .map(|(_offset, opcode)| format!("{opcode:04X}: 0x{opcode:04X} (unknown)"))
+            .collect();
+    }
+
+    let listing = listing::build(bytes, db(), scm_block(), 0);
+    trace
+        .iter()
+        .map(|(offset, opcode)| {
+            listing
+                .entries
+                .iter()
+                .find(|entry| entry.offset == *offset)
+                .map(|entry| entry.text.clone())
+                .unwrap_or_else(|| format!("{opcode:04X}: 0x{opcode:04X} (unknown)"))
+        })
+        .collect()
 }
 
 fn state() -> &'static Mutex<State> {
@@ -273,7 +369,18 @@ pub(super) fn request_open(key: &str, name: &str, kind: Kind) {
 /// The before-opcode callback: decode, render, drop the line in the ring. Returning
 /// `OR_NONE` leaves the instruction to CLEO's own handler; this only reads the byte stream.
 extern "system" fn on_opcode_before(script: *mut CRunningScript, opcode: u32) -> i8 {
-    if !ACTIVE.load(Ordering::Relaxed) || script.is_null() || !watching(script) {
+    if script.is_null() {
+        return OR_NONE;
+    }
+
+    // Always record the current script's last instructions, even when no debugger window is
+    // open: the error window reads this ring when CLEO suspends a script. Skip it entirely
+    // while the error window is disabled.
+    if crate::errors::window_enabled() {
+        record_global_trace(script, opcode as u16);
+    }
+
+    if !ACTIVE.load(Ordering::Relaxed) || !watching(script) {
         return OR_NONE;
     }
 

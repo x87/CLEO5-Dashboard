@@ -324,6 +324,7 @@ fn build_report() -> String {
         ("LOADED MODULES", write_modules),
         ("AUDIO STREAMS", write_audio),
         ("RUNNING SCRIPTS", write_scripts),
+        ("LAST CLEO ERROR", crate::errors::write_diagnostics),
         ("SCRIPT DEBUGGER", write_debugger),
         ("LOG EXCERPTS", write_logs),
     ];

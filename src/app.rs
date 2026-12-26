@@ -11,6 +11,7 @@ use crate::chrome;
 use crate::dashboard_log;
 use crate::debug;
 use crate::diagnostics;
+use crate::errors;
 use crate::icons;
 use crate::nav::{Intent, Nav};
 use crate::overlay;
@@ -216,6 +217,10 @@ impl ImguiRenderLoop for Dashboard {
         // from is reported once by CLEO, so the dump remembers it instead of guessing.
         diagnostics::install();
 
+        // Takes over CLEO error presentation so the game keeps presenting frames while the
+        // error window is on screen.
+        errors::install();
+
         if current.open_on_start {
             overlay::set_open(true);
         }
@@ -242,8 +247,13 @@ impl ImguiRenderLoop for Dashboard {
             self.style = Some(style);
         }
 
+        let popup = errors::is_active();
+        overlay::set_popup_capture(popup);
+
         let io = ctx.io_mut();
-        io.mouse_draw_cursor = overlay::is_open();
+        // GTA hides the OS cursor in its window, so both the sheet and the error popup use
+        // ImGui's software cursor.
+        io.mouse_draw_cursor = overlay::is_open() || popup;
         if io.font_global_scale != current.ui_scale {
             io.font_global_scale = current.ui_scale;
         }
@@ -260,15 +270,15 @@ impl ImguiRenderLoop for Dashboard {
         // has to finish wherever the menu is.
         self.logs.poll();
 
-        if overlay::is_open() && current.freeze_input {
+        if (overlay::is_open() && current.freeze_input) || popup {
             unsafe { overlay::zero_mouse_delta() };
         }
     }
 
-    /// Stops the game window receiving input while the menu is open. ImGui still gets it:
-    /// hudhook feeds the window procedure first.
+    /// Stops the game window receiving input while the menu is open or an error window is up.
+    /// ImGui still gets it: hudhook feeds the window procedure first.
     fn message_filter(&self, _io: &imgui::Io) -> MessageFilter {
-        if overlay::is_open() && settings::get().freeze_input {
+        if (overlay::is_open() && settings::get().freeze_input) || errors::is_active() {
             MessageFilter::InputAll
         } else {
             MessageFilter::empty()
@@ -303,8 +313,33 @@ impl Dashboard {
         // The keys are read on every frame, up or not: gathering them keeps their held state
         // current, and the sheet primes them the frame it comes up.
         let open = overlay::is_open();
+        let popup = errors::is_active();
+        if !open && !popup {
+            return;
+        }
+
         let typing = ui.io().want_text_input || ui.is_any_item_active();
-        let intent = self.nav.poll(open, typing, settings::get().toggle_key);
+        let intent = self.nav.poll(open || popup, typing, settings::get().toggle_key);
+
+        if popup {
+            // The error window owns Esc; the sheet (if open) stays behind it and does not
+            // consume keys. It is redrawn only when the menu is already open, so this does
+            // not open the full overlay on its own.
+            if open {
+                let sheet_intent = Intent::default();
+                let layout = self.layout(ui, sheet_intent);
+                self.draw_sheet(ui, &layout, sheet_intent);
+                debug::windows(ui, sheet_intent);
+            }
+            if intent.close {
+                errors::dismiss();
+            }
+            if errors::is_active() {
+                errors::draw(ui, Intent::default());
+            }
+            return;
+        }
+
         if !open {
             return;
         }
@@ -382,8 +417,10 @@ impl Dashboard {
         let sidebar_height =
             (if self.scripts.fields_open { 540.0 } else { 380.0 } + ui.text_line_height()) * scale;
         let body_height = match page {
-            strings::tabs::LOGS | strings::tabs::LIBRARIES | strings::tabs::AUDIO => max_body,
-            strings::tabs::SETTINGS => pages::settings::body_height(ui).min(max_body),
+            strings::tabs::LOGS
+            | strings::tabs::LIBRARIES
+            | strings::tabs::AUDIO
+            | strings::tabs::SETTINGS => max_body,
             _ => {
                 // One row is one frame tall, plus the header row and the toolbar.
                 let rows = ((threads::count() as f32) + 2.5) * ui.frame_height() + 36.0;

@@ -38,7 +38,7 @@ pub struct Layout {
     /// Indentation levels: one per `gosub`, one per `cleo_call`, one for a condition that
     /// continues a preceding `ANDOR`.
     pub level: usize,
-    /// Leave out the `{argument}` comments, keeping everything else.
+    /// Leave out the `{argument}` comments and the opcode number, keeping the rest.
     pub compact: bool,
     /// Base of the main script block, so a label can be shown as an address. Zero when
     /// it cannot be read.
@@ -120,11 +120,18 @@ pub fn line(
         if layout.not_flag {
             text.push_str("not ");
         }
-        text.push_str(&format!("{:04X}: ", shown_opcode(layout)));
-    } else if layout.not_flag {
-        // A listing line has no opcode field to carry the flag, so the word is the
-        // only thing that says the condition is negated.
-        text.push_str("not ");
+        if !layout.compact {
+            text.push_str(&format!("{:04X}: ", shown_opcode(layout)));
+        }
+    } else {
+        // A listing line also keeps the not word when its opcode number is left out in
+        // compact mode.
+        if layout.not_flag {
+            text.push_str("not ");
+        }
+        if !layout.compact {
+            text.push_str(&format!("{:04X}: ", shown_opcode(layout)));
+        }
     }
 
     match command {

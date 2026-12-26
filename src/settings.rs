@@ -30,6 +30,8 @@ const K_RELEASE_CURSOR: &str = "Dashboard.General.ReleaseCursor";
 const K_SHOW_FPS: &str = "Dashboard.General.ShowFps";
 const K_OPEN_ON_START: &str = "Dashboard.General.OpenOnStart";
 const K_HIGHLIGHT: &str = "Dashboard.General.Highlight";
+const K_ERROR_WINDOW: &str = "Dashboard.Errors.Window";
+const K_ERROR_PAUSE: &str = "Dashboard.Errors.Pause";
 /// Which log the Logs tab shows. Not in [`SCHEMA`]: it is UI state, remembered without a row
 /// on the Settings page.
 const K_LOG_SOURCE: &str = "Dashboard.General.LogSource";
@@ -177,6 +179,10 @@ pub struct Settings {
     pub open_on_start: bool,
     /// Colour log and trace lines by what their parts are.
     pub highlight: bool,
+    /// Show CLEO errors in the Dashboard error window instead of CLEO's default dialog.
+    pub error_window: bool,
+    /// Pause the game while the Dashboard error window is open.
+    pub error_pause: bool,
 }
 
 impl Default for Settings {
@@ -191,6 +197,8 @@ impl Default for Settings {
             show_fps: true,
             open_on_start: false,
             highlight: false,
+            error_window: true,
+            error_pause: true,
         }
     }
 }
@@ -210,6 +218,8 @@ impl Settings {
             show_fps: cfg_get_int(K_SHOW_FPS, defaults.show_fps as i32) != 0,
             open_on_start: cfg_get_int(K_OPEN_ON_START, defaults.open_on_start as i32) != 0,
             highlight: cfg_get_int(K_HIGHLIGHT, defaults.highlight as i32) != 0,
+            error_window: cfg_get_int(K_ERROR_WINDOW, defaults.error_window as i32) != 0,
+            error_pause: cfg_get_int(K_ERROR_PAUSE, defaults.error_pause as i32) != 0,
         }
     }
 
@@ -224,6 +234,8 @@ impl Settings {
         cfg_set_int(K_SHOW_FPS, self.show_fps as i32);
         cfg_set_int(K_OPEN_ON_START, self.open_on_start as i32);
         cfg_set_int(K_HIGHLIGHT, self.highlight as i32);
+        cfg_set_int(K_ERROR_WINDOW, self.error_window as i32);
+        cfg_set_int(K_ERROR_PAUSE, self.error_pause as i32);
     }
 
     pub fn toggle_key_label(&self) -> String {
@@ -247,6 +259,8 @@ impl Settings {
             Setting::ShowFps => &mut self.show_fps,
             Setting::OpenOnStart => &mut self.open_on_start,
             Setting::Highlight => &mut self.highlight,
+            Setting::ErrorWindow => &mut self.error_window,
+            Setting::ErrorPause => &mut self.error_pause,
             _ => return None,
         })
     }
@@ -530,6 +544,7 @@ pub fn set(settings: Settings) {
 pub fn apply(settings: Settings) {
     overlay::RELEASE_CURSOR.store(settings.release_cursor, std::sync::atomic::Ordering::Relaxed);
     overlay::FREEZE_INPUT.store(settings.freeze_input, std::sync::atomic::Ordering::Relaxed);
+    crate::errors::apply_settings(settings.error_window, settings.error_pause);
 }
 
 
@@ -546,6 +561,8 @@ pub enum Setting {
     ShowFps,
     OpenOnStart,
     Highlight,
+    ErrorWindow,
+    ErrorPause,
 }
 
 /// The caption a group of rows is drawn under.
@@ -553,6 +570,7 @@ pub enum Setting {
 pub enum Section {
     Appearance,
     Behaviour,
+    Errors,
 }
 
 impl Section {
@@ -560,6 +578,7 @@ impl Section {
         match self {
             Section::Appearance => strings::settings::SECTION_APPEARANCE,
             Section::Behaviour => strings::settings::SECTION_BEHAVIOUR,
+            Section::Errors => strings::settings::SECTION_ERRORS,
         }
     }
 }
@@ -641,19 +660,19 @@ pub static SCHEMA: &[SettingDef] = &[
         strings::highlight::LABEL,
         strings::highlight::TIP,
     ),
+    def(
+        Setting::ErrorWindow,
+        Section::Errors,
+        strings::settings::ERROR_WINDOW,
+        strings::settings::TIP_ERROR_WINDOW,
+    ),
+    def(
+        Setting::ErrorPause,
+        Section::Errors,
+        strings::settings::ERROR_PAUSE,
+        strings::settings::TIP_ERROR_PAUSE,
+    ),
 ];
-
-/// The sections in draw order, with the number of rows in each.
-pub fn sections() -> Vec<(Section, usize)> {
-    let mut sections: Vec<(Section, usize)> = Vec::new();
-    for def in SCHEMA {
-        match sections.last_mut() {
-            Some((section, rows)) if *section == def.section => *rows += 1,
-            _ => sections.push((def.section, 1)),
-        }
-    }
-    sections
-}
 
 /// Render one descriptor against `settings`. Returns whether the value changed.
 pub fn row(ui: &Ui, settings: &mut Settings, def: &SettingDef) -> bool {
@@ -803,6 +822,8 @@ pub fn seed_defaults() {
         (K_SHOW_FPS, seed_int(K_SHOW_FPS, defaults.show_fps as i32)),
         (K_OPEN_ON_START, seed_int(K_OPEN_ON_START, defaults.open_on_start as i32)),
         (K_HIGHLIGHT, seed_int(K_HIGHLIGHT, defaults.highlight as i32)),
+        (K_ERROR_WINDOW, seed_int(K_ERROR_WINDOW, defaults.error_window as i32)),
+        (K_ERROR_PAUSE, seed_int(K_ERROR_PAUSE, defaults.error_pause as i32)),
         // Not a Settings row: read before the first frame. Listed so the key is discoverable.
         (
             crate::dashboard_log::FILE_LOG_KEY,

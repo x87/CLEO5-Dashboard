@@ -10,6 +10,8 @@ mod chrome;
 mod dashboard_log;
 mod debug;
 mod diagnostics;
+mod errors;
+mod explain;
 mod highlight;
 mod hook_install;
 mod hook_probe;

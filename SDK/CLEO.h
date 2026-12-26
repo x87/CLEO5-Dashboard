@@ -8,8 +8,8 @@
 #include <wtypes.h>
 
 #define CLEO_VERSION_MAIN 5
-#define CLEO_VERSION_MAJOR 5
-#define CLEO_VERSION_MINOR 1
+#define CLEO_VERSION_MAJOR 6
+#define CLEO_VERSION_MINOR 0
 
 #define CLEO_VERSION ((CLEO_VERSION_MAIN << 24) | (CLEO_VERSION_MAJOR << 16) | (CLEO_VERSION_MINOR << 8)) // 0x0v0v0v00
 
@@ -29,6 +29,7 @@ namespace CLEO
         CLEO_VER_4_4   = 0x04040000,
         CLEO_VER_4     = CLEO_VER_4_4,
         CLEO_VER_5     = 0x05000000,
+        CLEO_VER_5_6_0 = 0x05060000,
         CLEO_VER_CUR   = CLEO_VERSION
     };
 
@@ -353,67 +354,45 @@ namespace CLEO
     const char DIR_USER[]    = "user:";    // game save directory
     const char DIR_SCRIPT[]  = ".";        // current script directory
     const char DIR_CLEO[]    = "cleo:";    // game\cleo directory
-    const char DIR_MODULES[] = "modules:"; // game\cleo\modules directory
+    const char DIR_MODULES[] = "modules:"; // game\cleo\cleo_modules directory
 
-    // argument of CLEO_RegisterCallback
-    enum class eCallbackId : DWORD
+    // Callback roles and dispatch semantics: https://github.com/cleolibrary/CLEO5/wiki/Callback-System
+    enum class eListenerId : DWORD
     {
+        AfterGameStarted         = 0, // void WINAPI(DWORD saveSlot)
+        BeforeGameProcessed      = 1, // void WINAPI()
+        BeforeGameEnded          = 2, // void WINAPI()
+        AfterGameEnded           = 4, // void WINAPI()
+        AfterScriptRegistered    = 5, // void WINAPI(CRunningScript* pScript)
+        BeforeScriptUnregistered = 6, // void WINAPI(CRunningScript* pScript)
 
-        // void WINAPI OnGameBegin(DWORD saveSlot);
-        GameBegin = 0, // game session started. -1 if not started from save
+        AfterScriptTextDrawn    = 10, // void WINAPI(bool beforeFade)
+        BeforeFramePresented    = 11, // void WINAPI()
+        AfterMessageLogged      = 12, // void WINAPI(eLogLevel level, const char* msg)
+        AfterWindowFocusChanged = 13, // void WINAPI(bool active)
+        AfterGameProcessed      = 14, // void WINAPI()
+        AfterScriptProcessed    = 15, // void WINAPI(CRunningScript* pScript)
+        AfterConfigChanged      = 16, // void WINAPI(const char* section, const char* key)
+        BeforeGameSaved         = 17, // void WINAPI(DWORD saveSlot)
+        AfterGameSaved          = 18, // void WINAPI(DWORD saveSlot)
 
-        // void WINAPI OnGameProcessBefore();
-        GameProcessBefore = 1, // called once every frame before game logic processing
+        BeforeScriptProcessed = 20, // void WINAPI(CRunningScript* pScript)
+        BeforeOpcodeExecuted  = 21, // void WINAPI(CRunningScript* pScript, DWORD opcode)
+        AfterOpcodeExecuted   = 22, // void WINAPI(CRunningScript* pScript, DWORD opcode, OpcodeResult finalResult)
+        BeforeOpcodeStringParamRead = 23, // void WINAPI(CRunningScript* pScript, char* buff, int buffLen)
+        BeforeErrorShown            = 25, // void WINAPI(CRunningScript* pScript, DWORD errorId, const char* msg)
+    };
 
-        // void WINAPI OnGameProcessAfter();
-        GameProcessAfter = 14, // called once every frame after game logic processing
-
-        // void WINAPI OnGameEnd();
-        GameEnd = 2, // game session ended
-
-        // void WINAPI OnScriptsLoaded();
-        ScriptsLoaded = 3,
-
-        // void WINAPI OnScriptsFinalize();
-        ScriptsFinalize = 4, // called after all scripts has been deleted. Pointers to scripts are no longer valid!
-
-        // void WINAPI OnScriptRegister(CRunningScript* pScript);
-        ScriptRegister = 5, // called after script creation
-
-        // void WINAPI OnScriptUnregister(CRunningScript* pScript);
-        ScriptUnregister = 6, // called before script deletion
-
-        // bool WINAPI OnScriptProcessBefore(CRunningScript* pScript);
-        ScriptProcessBefore = 7, // return false to this script processing
-
-        // void WINAPI OnScriptProcessAfter(CRunningScript* pScript);
-        ScriptProcessAfter = 15,
-
-        // OpcodeResult WINAPI OnScriptOpcodeProcessBefore(CRunningScript* pScript, DWORD opcode);
-        ScriptOpcodeProcessBefore = 8, // return other than OR_NONE to signal that opcode was handled in the callback
-
-        // OpcodeResult WINAPI OnScriptOpcodeProcessAfter(CRunningScript* pScript, DWORD opcode, OpcodeResult result);
-        ScriptOpcodeProcessAfter = 9, // return other than OR_NONE to overwrite original result
-
-        ScriptDraw = 10, // void WINAPI OnScriptDraw(bool beforeFade);
-
-        // void WINAPI OnDrawingFinished();
-        DrawingFinished = 11, // called after game rendered everything and before presenting screen buffer
-
-        // void OnLog(eLogLevel level, const char* msg);
-        Log = 12,
-
-        // void WINAPI OnMainWindowFocus(bool active);
-        MainWindowFocus = 13, // called when game main window focus changes
-
-        // void WINAPI OnConfigUpdate(const char* section, const char* key);
-        ConfigUpdate = 16,
-
-        // void WINAPI OnBeforeSave(DWORD saveSlot);
-        BeforeSave = 17, // game save is about to be written. saveSlot is 0-based
-
-        // void WINAPI OnAfterSave(DWORD saveSlot);
-        AfterSave = 18, // game save has been written. saveSlot is 0-based
+    enum class eHandlerId : DWORD
+    {
+        BeforeScriptProcessed = 7, // bool WINAPI(CRunningScript* pScript), default false;
+        BeforeOpcodeExecuted  = 8, // OpcodeResult WINAPI(CRunningScript* pScript, DWORD opcode), default OR_NONE
+        AfterOpcodeExecuted =
+            9, // OpcodeResult WINAPI(CRunningScript* pScript, DWORD opcode, OpcodeResult result), default OR_NONE
+        BeforeOpcodeStringParamRead =
+            19,                // bool WINAPI(CRunningScript* pScript, char* buff, int buffLen), default false
+        BeforeErrorShown =
+            24, // bool WINAPI(CRunningScript* pScript, DWORD errorId, const char* msg), default false; true = handled
     };
 
     // used by CLEO_Log and Log callback
@@ -445,21 +424,22 @@ namespace CLEO
 
         BOOL WINAPI CLEO_RegisterOpcode(WORD opcode, CustomOpcodeHandler callback);
 
-        // uses cleo\.CONFIG\sa.json to obtain opcode number from name
+        // uses cleo\.config\sa.json to obtain opcode number from name
         BOOL WINAPI CLEO_RegisterCommand(const char* commandName, CustomOpcodeHandler callback);
 
         // call original unhooked opcode handler
         OpcodeResult WINAPI CLEO_CallNativeOpcode(CRunningScript* script, WORD opcode);
 
-        void WINAPI CLEO_RegisterCallback(eCallbackId id, void* func);
-        void WINAPI CLEO_UnregisterCallback(eCallbackId id, void* func);
+        void WINAPI CLEO_RegisterCallback(DWORD id, void* func);
+        void WINAPI CLEO_UnregisterCallback(DWORD id, void* func);
 
         // scripts deletion callback
         typedef void (*FuncScriptDeleteDelegateT)(CRunningScript* script);
         void WINAPI CLEO_AddScriptDeleteDelegate(FuncScriptDeleteDelegateT func);
         void WINAPI CLEO_RemoveScriptDeleteDelegate(FuncScriptDeleteDelegateT func);
 
-        // check if script is active
+        // false for: unknown pointer, terminated script, script pending deletion, and suspended script
+        // Use in conjunction with CLEO_IsValidScriptPtr to distinguish a suspended script from a terminated one.
         BOOL WINAPI CLEO_IsScriptRunning(const CRunningScript* thread);
 
         // check if pointer is valid script (main.scm, script.img, CLEO). Script may be inactive, or pending deletion
@@ -615,6 +595,13 @@ namespace CLEO
         LPCSTR WINAPI CLEO_GetCleoDirectory();
 
         void WINAPI CLEO_Log(eLogLevel level, const char* msg); // add message to log
+
+        // Log and present a CLEO error.
+        // `script` is the faulting script for script errors, or null for global errors
+        // `errorId` is (variant << 16) | opcode, or a reserved global ID when not tied to an opcode.
+        // Dispatches the BeforeErrorShown handler
+        // if no handler claims it the default minimize + MessageBox fallback is used.
+        void WINAPI CLEO_ShowError(CRunningScript* script, DWORD errorId, const char* msg);
 
         // Custom script enumeration and inspection
         DWORD WINAPI CLEO_GetNumberOfCustomScripts();                    // number of currently running custom scripts

@@ -89,14 +89,19 @@ pub const CLEO_VER_4_3: u32 = 0x04030000;
 pub const CLEO_VER_4_4: u32 = 0x04040000;
 pub const CLEO_VER_4: u32 = CLEO_VER_4_4;
 pub const CLEO_VER_5: u32 = 0x05000000;
-pub const CLEO_VER_CUR: u32 = 0x05010000;
+pub const CLEO_VER_5_6_0: u32 = 0x05060000;
+pub const CLEO_VER_CUR: u32 = CLEO_VER_5_6_0;
 
-/// `CLEO::eCallbackId::ScriptOpcodeProcessBefore`.
+/// `CLEO::eHandlerId::BeforeOpcodeExecuted`.
 pub const CB_OPCODE_BEFORE: u32 = 8;
-/// `CLEO::eCallbackId::ScriptOpcodeProcessAfter`.
+/// `CLEO::eHandlerId::AfterOpcodeExecuted`.
 pub const CB_OPCODE_AFTER: u32 = 9;
 /// `CLEO::eCallbackId::Log`.
 pub const CB_LOG: u32 = 12;
+/// `CLEO::eHandlerId::BeforeErrorShown`: return true to replace CLEO's default error dialog.
+pub const CB_ERROR_HANDLER: u32 = 24;
+/// `CLEO::eListenerId::BeforeErrorShown`, paired with [`CB_ERROR_HANDLER`].
+pub const CB_ERROR_LISTENER: u32 = 25;
 /// `CLEO::eCallbackId::GameBegin`, called with the 0-based save slot or `-1` for a new game.
 pub const CB_GAME_BEGIN: u32 = 0;
 /// `CLEO::eCallbackId::GameEnd`.
@@ -192,6 +197,10 @@ pub const MISSION_COUNT: usize = 0xA444BC;
 /// mission's extent, and the table's last entry plus the largest mission is the end of the
 /// file. A slot with no mission has the next slot's offset.
 pub const MISSION_OFFSETS: usize = 0xA444C8;
+
+/// `BOOL WINAPI BeforeErrorShown(CRunningScript*, DWORD errorId, const char* msg)`.
+pub type ErrorHandler =
+    unsafe extern "system" fn(*mut CRunningScript, u32, *const i8) -> i32;
 
 /// `OpcodeResult WINAPI OnScriptOpcodeProcessBefore(CRunningScript*, DWORD opcode)`.
 pub type OpcodeHookBefore = unsafe extern "system" fn(*mut CRunningScript, u32) -> i8;

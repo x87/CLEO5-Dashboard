@@ -55,6 +55,8 @@ pub enum Icon {
     ArrowDown,
     /// `flag-fill` - the script's state flags.
     Flag,
+    /// `exclamation-circle` - the Script Error heading.
+    Error,
 }
 
 /// One primitive of an icon, in the 0..1 box.
@@ -256,6 +258,12 @@ pub fn shapes(icon: Icon) -> Vec<Shape> {
             Shape::Ring([0.5, 0.5], 0.42, 0.08),
             Shape::Line([0.5, 0.44], [0.5, 0.72], 0.11),
             Shape::Disc([0.5, 0.29], 0.075),
+        ],
+
+        Icon::Error => vec![
+            Shape::Ring([0.5, 0.5], 0.42, 0.08),
+            Shape::Line([0.5, 0.24], [0.5, 0.58], 0.10),
+            Shape::Disc([0.5, 0.74], 0.065),
         ],
 
         Icon::Close => vec![

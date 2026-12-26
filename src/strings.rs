@@ -144,28 +144,16 @@ pub mod scripts {
     pub const TIP_MEMORY_NONE: &str = "This script has not allocated any memory yet.";
 
     pub const TIP_COMPAT: &str = "Affects opcode behavior and error handling.\nPress Reload button to restart this script in the selected mode.";
-    pub const TIP_COMPAT_NATIVE: &str =
-        "Affects opcode behavior and error handling for every script the game started.\n\
-         CLEO keeps one mode for all of them, so this changes them together, at once.";
-    pub const TIP_STATUS: &str =
-        "Green: the script is running, and the yellow bar is what a click does - park it.\n\
-         Yellow: it is parked with its state kept, and the green arrow resumes it.";
+    pub const TIP_COMPAT_NATIVE: &str = "Affects opcode behavior and error handling for every script the game started.\nCLEO keeps one mode for all of them, so this changes them together, at once.";
+    pub const TIP_STATUS: &str = "Green: the script is running, and the yellow bar is what a click does - park it.\nYellow: it is parked with its state kept, and the green arrow resumes it.";
     pub const TIP_CHIP_CUSTOM: &str = "Scripts CLEO loaded from a .cs file";
     pub const TIP_CHIP_GAME: &str = "Scripts the game started itself, from main.scm or script.img.";
-    pub const TIP_SELECT: &str =
-        "Click a row's number or name to show that script's state on the right.";
-    pub const TIP_PAUSE: &str =
-        "Pauses the script. Its state and variables are preserved.\nIt can be resumed from where it stopped.";
+    pub const TIP_SELECT: &str = "Click a row's number or name to show that script's state on the right.";
+    pub const TIP_PAUSE: &str = "Pauses the script. Its state and variables are preserved.\nIt can be resumed from where it stopped.";
     pub const TIP_RESUME: &str = "Lets the parked script run again, from where it stopped.";
-    pub const TIP_SUSPEND_LOCKED: &str =
-        "A mission script: parking it mid-mission leaves the mission state inconsistent.\n\
-         Set Dashboard.Debug.AllowNativeControl=1 to allow it.";
-    pub const TIP_MEMORY_NATIVE: &str =
-        "The game's own scripts allocate through the engine's pools, which CLEO does not count.";
-    pub const TIP_SIZE_UNKNOWN_NATIVE: &str = "The engine records no start for this script: the\n\
-         scripts main.scm starts carry only a current position, so there is no size to\n\
-         measure. A mission from script.img is measured from the mission table in the SCM\n\
-         header instead.";
+    pub const TIP_SUSPEND_LOCKED: &str = "A mission script: parking it mid-mission leaves the mission state inconsistent.\nSet Dashboard.Debug.AllowNativeControl=1 to allow it.";
+    pub const TIP_MEMORY_NATIVE: &str = "The game's own scripts allocate through the engine's pools, which CLEO does not count.";
+    pub const TIP_SIZE_UNKNOWN_NATIVE: &str = "The engine records no start for this script: the\nscripts main.scm starts carry only a current position, so there is no size to\nmeasure. A mission from script.img is measured from the mission table in the SCM\nheader instead.";
 
     pub fn size_tooltip(bytes: usize) -> String {
         format!("{bytes} bytes")
@@ -216,23 +204,16 @@ pub mod sidebar {
     pub const FIELD_FILE_NAME: &str = "File name";
     pub const FIELD_SCRIPT_NAME: &str = "Script name";
 
-    pub const TIP_DUMP: &str =
-        "Writes this script's bytecode to <name>.dump next to the .cs file.\nNot offered for a\n\
-         script the game started: it is not a file, and records no start to copy from.";
-    pub const TIP_RELOAD: &str =
-        "Restarts the script, which is also how a changed compat mode is applied.";
+    pub const TIP_DUMP: &str = "Writes this script's bytecode to <name>.dump next to the .cs file.\nNot offered for a\nscript the game started: it is not a file, and records no start to copy from.";
+    pub const TIP_RELOAD: &str = "Restarts the script, which is also how a changed compat mode is applied.";
 
     pub const TIP_NAME: &str = "The file the script was loaded from.";
-    pub const TIP_NAME_NATIVE: &str =
-        "The file the game's script came from: main.scm, or script.img for a mission.";
-    pub const TIP_SCRIPT_NAME: &str =
-        "The name the script gave itself with `03A4: name_script`, which CLEO's own scripts set too.";
+    pub const TIP_NAME_NATIVE: &str = "The file the game's script came from: main.scm, or script.img for a mission.";
+    pub const TIP_SCRIPT_NAME: &str = "The name the script gave itself with `03A4: name_script`, which CLEO's own scripts set too.";
     pub const TIP_OPEN_POINTER: &str = "Opens this script in the debugger.";
     pub const TIP_CLOSE: &str = "Closes this panel. The script keeps running.";
-    pub const TIP_DEBUG_MODE: &str =
-        "Enable debug features for this script, like on-screen trace logs and breakpoints.";
-    pub const TIP_OPEN_DEBUGGER: &str =
-        "Opens the script's live tracing, flags, and variables, with Pause and Step.";
+    pub const TIP_DEBUG_MODE: &str = "Enable debug features for this script, like on-screen trace logs and breakpoints.";
+    pub const TIP_OPEN_DEBUGGER: &str = "Opens the script's live tracing, flags, and variables, with Pause and Step.";
 }
 
 pub mod libraries {
@@ -256,8 +237,7 @@ pub mod libraries {
     pub const CHIP_ASI: &str = "ASI";
 
     pub const TIP_CHIP_CLEO: &str = "Modules loaded by CLEO, i.e. its .cleo plugins";
-    pub const TIP_CHIP_DLL: &str =
-        "Plain .dll modules: the game's, the system's, and mods that ship one";
+    pub const TIP_CHIP_DLL: &str = "Plain .dll modules: the game's, the system's, and mods that ship one";
     pub const TIP_CHIP_ASI: &str = "ASI mods, loaded by an ASI loader";
 
     pub const FILTER_PLACEHOLDER: &str = "Filter modules...  (/ to focus)";
@@ -265,8 +245,7 @@ pub mod libraries {
     /// The switch beside the chips: system DLLs are most of the list and rarely what
     /// anyone came for.
     pub const SHOW_SYSTEM: &str = "Show system libs";
-    pub const TIP_SHOW_SYSTEM: &str =
-        "Also list the modules Windows loads: System32, WinSxS and the DriverStore";
+    pub const TIP_SHOW_SYSTEM: &str = "Also list the modules Windows loads: System32, WinSxS and the DriverStore";
 }
 
 pub mod audio {
@@ -298,35 +277,28 @@ pub mod audio {
 
 pub mod logs {
     pub const SOURCE_CLEO: &str = "cleo.log";
-    pub const TIP_SOURCE_CLEO: &str =
-        "CLEO 5 working log: plugin info, script lifecycle, warnings and errors.";
+    pub const TIP_SOURCE_CLEO: &str = "CLEO 5 working log: plugin info, script lifecycle, warnings and errors.";
     pub const SOURCE_SCRIPT: &str = "cleo_script.log";
     pub const TIP_SOURCE_SCRIPT: &str = "Opcode execution log, managed by the DebugUtils plugin.";
 
     pub const AUTO_SCROLL: &str = "Auto-scroll";
     pub const TIP_AUTO_SCROLL: &str = "Keeps the newest line in view. Scrolling the log manually turns it off and freezes the view.";
     pub const JUMP_TO_LATEST: &str = "Jump to latest";
-    pub const TIP_JUMP_TO_LATEST: &str =
-        "Scrolls to the newest line and switches Auto-scroll back on.";
+    pub const TIP_JUMP_TO_LATEST: &str = "Scrolls to the newest line and switches Auto-scroll back on.";
 
     pub const TRACING_LABEL: &str = "Tracing:";
     pub const TRACING_OFF: &str = "Off";
     pub const TRACING_ON_CRASH: &str = "On crash";
     pub const TRACING_FULL: &str = "Full";
-    pub const TIP_TRACING: &str = "Tracing level:\n\
-        Off - don't log any opcodes.\n\
-        On crash - keep only opcodes executed in the most recent frame.\n\
-        Full - keep all opcodes from the start of the game (slow).";
+    pub const TIP_TRACING: &str = "Tracing level:\nOff - don't log any opcodes.\nOn crash - keep only opcodes executed in the most recent frame.\nFull - keep all opcodes from the start of the game (slow).";
 
     /// The toolbar button that opens the script log's own settings.
     pub const TIP_CONFIG: &str = "Configure script log capture options and output style.";
 
     pub const LOG_MAX_SIZE: &str = "Max size (MB)";
-    pub const TIP_LOG_MAX_SIZE: &str =
-        "The log is cleared when it reaches this size. 0 keeps it unlimited.";
+    pub const TIP_LOG_MAX_SIZE: &str = "The log is cleared when it reaches this size. 0 keeps it unlimited.";
     pub const LOG_CUSTOM_SCRIPTS: &str = "Custom scripts";
-    pub const TIP_LOG_CUSTOM_SCRIPTS: &str =
-        "Log only custom scripts and skip main.scm. Automatic decides from the game state.";
+    pub const TIP_LOG_CUSTOM_SCRIPTS: &str = "Log only custom scripts and skip main.scm. Automatic decides from the game state.";
     pub const LOG_SCOPE_AUTO: &str = "Automatic";
     pub const LOG_SCOPE_ALL: &str = "All scripts";
     pub const LOG_SCOPE_CUSTOM: &str = "Custom only";
@@ -369,6 +341,7 @@ pub mod logs {
 pub mod settings {
     pub const SECTION_APPEARANCE: &str = "Appearance";
     pub const SECTION_BEHAVIOUR: &str = "Behavior";
+    pub const SECTION_ERRORS: &str = "Error dialogs";
 
     /// Theme names, in the order of `theme::Theme`.
     pub const THEME_NAMES: [&str; 3] = ["Blue", "Purple", "Orange"];
@@ -377,19 +350,16 @@ pub mod settings {
     pub const TIP_THEME: &str = "Look of the menu. Applied immediately, saved when you pick one.";
 
     pub const TOGGLE_KEY: &str = "Toggle key";
-    pub const TIP_TOGGLE_KEY: &str =
-        "Key that opens and closes this menu. Changes apply immediately.";
+    pub const TIP_TOGGLE_KEY: &str = "Key that opens and closes this menu. Changes apply immediately.";
 
     pub const UI_SCALE: &str = "UI scale";
     pub const TIP_UI_SCALE: &str = "Scale of the menu text and widgets (0.5 - 2.0).";
 
     pub const MENU_OPACITY: &str = "Menu opacity";
-    pub const TIP_MENU_OPACITY: &str = "Background transparency of this menu (0.15 - 1.0). \
-        Applied while dragging, saved when you let go.";
+    pub const TIP_MENU_OPACITY: &str = "Background transparency of this menu (0.15 - 1.0). Applied while dragging, saved when you let go.";
 
     pub const FREEZE_INPUT: &str = "Freeze game input";
-    pub const TIP_FREEZE_INPUT: &str =
-        "Ignore any input while the menu is open, so the player and camera stay still.";
+    pub const TIP_FREEZE_INPUT: &str = "Ignore any input while the menu is open, so the player and camera stay still.";
 
     pub const RELEASE_CURSOR: &str = "Release mouse cursor";
     pub const TIP_RELEASE_CURSOR: &str = "Hides the game's cursor.";
@@ -399,6 +369,12 @@ pub mod settings {
 
     pub const OPEN_ON_START: &str = "Open on start";
     pub const TIP_OPEN_ON_START: &str = "Shows the menu as soon as the overlay hooks in.";
+
+    pub const ERROR_WINDOW: &str = "Fancy error messages";
+    pub const TIP_ERROR_WINDOW: &str = "Show CLEO script errors in the Dashboard error messages instead of CLEO's default error box. Turn off to let CLEO handle error dialogs.";
+
+    pub const ERROR_PAUSE: &str = "Pause on error";
+    pub const TIP_ERROR_PAUSE: &str = "Pause the game while the error window is open.";
 }
 
 pub mod debug {
@@ -437,20 +413,17 @@ pub mod debug {
     pub const FLAG_COND: &str = "m_bCondResult";
     pub const TIP_FLAG_COND: &str = "m_bCondResult: result of the last conditional opcode";
     pub const FLAG_CLEANUP: &str = "m_bUseMissionCleanup";
-    pub const TIP_FLAG_CLEANUP: &str =
-        "m_bUseMissionCleanup: this script tracks entities for automatic cleanup";
+    pub const TIP_FLAG_CLEANUP: &str = "m_bUseMissionCleanup: this script tracks entities for automatic cleanup";
     pub const FLAG_EXTERNAL: &str = "m_bIsExternal";
     pub const TIP_FLAG_EXTERNAL: &str = "m_bIsExternal: a script from script.img";
     pub const FLAG_TEXT_OVERRIDE: &str = "m_bTextBlockOverride";
     pub const TIP_FLAG_TEXT_OVERRIDE: &str = "m_bTextBlockOverride";
     pub const FLAG_MISSION: &str = "m_bIsMission";
-    pub const TIP_FLAG_MISSION: &str =
-        "m_bIsMission: a mission script, enables special behavior for some opcodes";
+    pub const TIP_FLAG_MISSION: &str = "m_bIsMission: a mission script, enables special behavior for some opcodes";
     pub const FLAG_CUSTOM: &str = "m_bIsCustom";
     pub const TIP_FLAG_CUSTOM: &str = "m_bIsCustom: a CLEO script";
     pub const FLAG_WASTED_CHECK: &str = "m_bWastedBustedCheck";
-    pub const TIP_FLAG_WASTED_CHECK: &str =
-        "m_bWastedBustedCheck: unwinds gosub stack on arrest/death";
+    pub const TIP_FLAG_WASTED_CHECK: &str = "m_bWastedBustedCheck: unwinds gosub stack on arrest/death";
     pub const FLAG_WASTED: &str = "m_bWastedOrBusted";
     pub const TIP_FLAG_WASTED: &str = "m_bWastedOrBusted: arrested or dead";
 
@@ -500,32 +473,22 @@ pub mod debug {
     pub const TIP_STEP: &str = "Runs next instruction, then stops. F10";
     /// Why Step cannot do anything right now: the engine is stopped, so no script runs.
     /// Not a lock - releasing the breakpoint (or closing the menu) makes it work again.
-    pub const TIP_ENGINE_PAUSED: &str =
-        "The game is paused (menu, cutscene, or a CLEO script breakpoint), so no script is running.\n\
-         Step takes effect once the game runs again.";
+    pub const TIP_ENGINE_PAUSED: &str = "The game is paused (menu, cutscene, or a CLEO script breakpoint), so no script is running.\nStep takes effect once the game runs again.";
     /// Why the two controls are greyed out: a mission script is the one script they refuse.
-    pub const TIP_LOCKED: &str =
-        "A mission script: parking it mid-mission leaves the mission state inconsistent.\n\
-         Set Dashboard.Debug.AllowNativeControl=1 to allow it.";
+    pub const TIP_LOCKED: &str = "A mission script: parking it mid-mission leaves the mission state inconsistent.\nSet Dashboard.Debug.AllowNativeControl=1 to allow it.";
 
     pub const AUTO_SCROLL: &str = "Auto-scroll";
-    pub const TIP_AUTO_SCROLL: &str = "Keeps the active line in view. A turn of the wheel, \
-         either direction, turns it off.";
+    pub const TIP_AUTO_SCROLL: &str = "Keeps the active line in view. A turn of the wheel, either direction, turns it off.";
     pub const COMPACT: &str = "Compact";
-    pub const TIP_COMPACT: &str =
-        "Offset, opcode and values only: no command name, no indentation.";
+    pub const TIP_COMPACT: &str = "Leaves out the {argument} comments and opcode numbers.";
     pub const TIP_CLEAR: &str = "Clears the recorded lines.";
     pub const TIP_COPY: &str = "Copies the lines shown to the clipboard.";
     pub const TIP_MORE: &str = "How the lines are written.";
     /// What the count beside the buttons means: recorded lines out of the cap.
-    pub const TIP_LINE_COUNT: &str =
-        "Instructions recorded so far, against the cap on how many are kept. The oldest are \
-         dropped once it is reached.";
+    pub const TIP_LINE_COUNT: &str = "Instructions recorded so far, against the cap on how many are kept. The oldest are dropped once it is reached.";
     /// The same count on the disassembly, where the lines are the script rather than a
     /// recording and there is no cap to show.
-    pub const TIP_LISTING_COUNT: &str =
-        "Instructions in this script: the whole listing, all of it kept. Nothing is recorded \
-         and nothing is dropped.";
+    pub const TIP_LISTING_COUNT: &str = "Instructions in this script: the whole listing, all of it kept. Nothing is recorded and nothing is dropped.";
 
     // What a local holds: a slot the trace has seen used says what the command that used
     // it reads it as, and `window::local_hint` only guesses for the rest.
@@ -560,6 +523,165 @@ pub mod debug {
     pub fn suspended_reason(summary: &str) -> String {
         format!("suspended: {summary}")
     }
+}
+
+pub mod errors {
+    pub fn title(version: &str) -> String {
+        format!("CLEO {version}")
+    }
+    pub const WINDOW_ID: &str = "##cleo_error_window";
+    pub const CLOSE_ID: &str = "##cleo_error_close";
+    pub const KIND_CLEO: &str = "CLEO";
+    pub const KIND_GAME: &str = "game";
+    pub const LAST_INSTRUCTIONS: &str = "Last instructions";
+    pub const TRACE_CHILD_ID: &str = "##cleo_error_trace";
+    pub const TRACE_EMPTY: &str = "(no instructions recorded for this script)";
+    pub const MARK_LAST: &str = ">";
+    pub const MARK_PLAIN: &str = " ";
+    pub const SAVE_DIAGNOSTICS: &str = "Save Diagnostics";
+    pub const OPEN_DEBUGGER: &str = "Open in Debugger";
+    pub const RENAME_CS4: &str = "Rename to .cs4";
+    pub const DISMISS: &str = "Dismiss  [Esc]";
+    pub const NO_MESSAGE: &str = "(no message)";
+    pub const HINT_CS4: &str = "If you don't have access to the source code, change the script extension to '.cs4'";
+    pub const HINT_MAIN_SCM: &str = "If you don't have access to the source code, set MainScmLegacyMode=4 in .cleo_config.ini";
+
+    pub const NO_ERROR_IN_SESSION: &str = "No CLEO error has been reported in this session.";
+    pub const DIAG_MESSAGE: &str = "message   :";
+    pub const DIAG_SCRIPT: &str = "script    :";
+    pub const DIAG_SCRIPT_NONE: &str = "script    : <none>";
+    pub const DIAG_IDENTITY: &str = "identity  :";
+    pub const DIAG_POINTER: &str = "pointer   :";
+    pub const DIAG_SAVED: &str = "saved     :";
+
+    pub fn subtitle_prefix(label: &str) -> String {
+        format!("Error in {label}")
+    }
+
+    pub fn subtitle_suspended(total: usize) -> String {
+        if total > 1 {
+            format!("(suspended) (1 of {total})")
+        } else {
+            "(suspended)".to_string()
+        }
+    }
+
+    pub fn recorded(count: usize) -> String {
+        format!("{count} recorded")
+    }
+
+    pub fn trace_row(last: bool, offset: u32, line: &str) -> String {
+        let marker = if last { MARK_LAST } else { MARK_PLAIN };
+        // The debugger trace's offset: seven decimal digits and two spaces before the
+        // opcode number, not the hex four-digit form the error window used to print.
+        format!("{marker} {offset:07}  {line}")
+    }
+
+    pub fn saved(path: &str) -> String {
+        format!("Saved: {path}")
+    }
+
+    pub fn save_failed(err: &str) -> String {
+        format!("Save failed: {err}")
+    }
+
+    pub fn renamed(path: &str) -> String {
+        format!("Renamed: {path}")
+    }
+
+    pub fn rename_failed(err: &str) -> String {
+        format!("Rename failed: {err}")
+    }
+
+    pub fn diag_trace_count(count: usize) -> String {
+        format!("trace     : {count} entries")
+    }
+
+    pub const TIP_PREFIX: &str = "Tip:";
+}
+
+/// Quick tips shown in the error window.
+///
+/// Every tip is chosen from the CLEO error code (`CLEO_Errors.h`) alone; nothing
+/// here depends on the text of the error message.
+pub mod explain {
+    // Division / modulo
+    pub const DIVISION_ZERO_TIP: &str = "Check the divisor before dividing; it must not be 0.";
+    pub const MODULO_ZERO_TIP: &str = "Check the divisor before using MOD or %=; it must not be 0.";
+
+    // Sizes / bit indices
+    pub const SIZE_NEG_TIP: &str = "Pass 0 or a positive size within the opcode's limit.";
+    pub const SIZE_SIGN_EXTEND_TIP: &str = "Pass 1, 2, 3 or 4.";
+    pub const SIZE_READ_TIP: &str = "Pass a byte count from 0 to 4.";
+    pub const SIZE_TOO_LARGE_TIP: &str = "Pass a smaller byte count within the opcode's limit.";
+    pub const BIT_INDEX_TIP: &str = "Use 0 for the lowest bit through 31 for the highest.";
+
+    // Pointers / handles
+    pub const POINTER_LOW_TIP: &str = "Check that the value is a real pointer, not 0 or a small integer.";
+    pub const STRING_PTR_TIP: &str = "Pass a valid string or string variable.";
+    pub const STRING_SOURCE_TIP: &str = "Check the source string variable or pointer.";
+    pub const STRING_TARGET_TIP: &str = "Pass a valid string variable as the output.";
+    pub const LIBRARY_PTR_TIP: &str = "Use the handle returned by load_dynamic_library while the library is loaded.";
+    pub const FREED_MEMORY_TIP: &str = "Use a pointer returned by allocate_memory and free it only once.";
+    pub const SCRIPT_PTR_TIP: &str = "Use get_this_script_struct or get_script_struct_* and check the script is still running.";
+    pub const FILE_HANDLE_TIP: &str = "Only use the handle returned by open_file, and don't use it after close_file.";
+    pub const AUDIO_HANDLE_TIP: &str = "Use the handle returned when the stream was loaded or opened, before it is released.";
+    pub const ENTITY_HANDLE_TIP: &str = "Use a handle from a script variable that still points to a live entity.";
+    pub const INVALID_PLAYER_ID_TIP: &str = "Pass a valid player index (0 for single-player).";
+
+    // Argument types
+    pub const TYPE_ARG_TIP: &str = "Check the opcode's argument list and pass the expected type.";
+    pub const OUTPUT_TYPE_TIP: &str = "Pass a variable (for example 0@) as the output; constants cannot receive values.";
+    pub const INPUT_STRING_TIP: &str = "Pass a string literal or a string variable.";
+    pub const INVALID_INPUT_ARG_TIP: &str = "Check the argument's value and type against the opcode definition.";
+    pub const FORMAT_TIP: &str = "Check the format specifiers (for example %s, %d) and their arguments.";
+    pub const FORBIDDEN_PATH_TIP: &str = "Use a relative path or a path inside the game folder.";
+    pub const OUTPUT_STRING_TIP: &str = "Pass a string variable (for example 0@s) as the output.";
+
+    // Opcode / argument validation
+    pub const ARG_TYPE_TIP: &str = "Check the argument order and types at this instruction.";
+    pub const ARG_COUNT_MISMATCH_TIP: &str = "Make the declared argument count match the number of values passed.";
+    pub const OPCODE_ARGS_TIP: &str = "Check the opcode's argument list and add or remove values to match.";
+    pub const TOO_MANY_ARGS_TIP: &str = "Pass no more than the supported number of arguments.";
+    pub const TOO_MANY_STRING_ARGS_TIP: &str = "Pass no more than five string arguments.";
+    pub const RETURN_NO_CALL_TIP: &str = "Put return only inside a function entered with gosub or 0AB1 cleo_call.";
+    pub const CALL_STACK_TIP: &str = "Return from some calls before nesting further.";
+    pub const END_OF_SCRIPT_TIP: &str = "End CLEO scripts with terminate_this_custom_script, or game threads with 004E.";
+    pub const CLEO_CALL_REF_TIP: &str = "Call the subroutine with 0AB1 before returning with 0AB2.";
+    pub const MODULE_REF_TIP: &str = "Use the 'module@export' format for external calls.";
+    pub const MODULE_NOT_FOUND_TIP: &str = "Check the module file name, path and export name.";
+    pub const ARG_COUNT_RANGE_TIP: &str = "Pass at most 32 arguments.";
+    pub const RETURN_VARIABLE_TIP: &str = "Pass a variable (for example 0@) to receive the return value.";
+    pub const RETURN_MISMATCH_TIP: &str = "Match the declared return count to the variables passed.";
+    pub const VARIABLE_INDEX_TIP: &str = "Use a variable or array index that fits the script's variable space.";
+    pub const VARIABLE_EXPECTED_TIP: &str = "Pass a variable (for example 0@) so the opcode has somewhere to write the result.";
+    pub const TOO_MANY_FORMAT_TIP: &str = "Match the number of format specifiers to the supplied arguments.";
+    pub const ARG_COUNT_QUERY_TIP: &str = "Use 2000 only inside a function entered with 0AB1.";
+    pub const CONDITION_RESULT_TIP: &str = "Pass the condition result value as the argument.";
+    pub const TOO_MANY_2003_TIP: &str = "Call 2003 without any arguments.";
+    pub const KEY_CODE_TIP: &str = "Use a valid key code (check the allowed range in the opcode definition).";
+    pub const KEY_RANGE_TIP: &str = "Ensure minKeyCode <= maxKeyCode and both are valid key codes.";
+    pub const ACTION_ARG_TIP: &str = "Pass a valid action index and key slot.";
+    pub const INSUFFICIENT_ARGS_TIP: &str = "Add the missing arguments according to the opcode definition.";
+
+    // Global / runtime errors
+    pub const VIRTUAL_PROTECT_TIP: &str = "Check whether another program blocks memory patching and verify the game executable version.";
+    pub const CANNOT_REGISTER_OPCODE_TIP: &str = "Register an opcode within the supported range and check the plugin version.";
+    pub const CDMA_FIX_TIP: &str = "Use GTA San Andreas 1.0 US (Hoodlum or Compact).";
+    pub const EXPORT_NOT_FOUND_TIP: &str = "Check the export name and that the providing plugin is installed and loaded.";
+    pub const SAVE_FILE_MISMATCH_TIP: &str = "Start a new game or load a save made on this installation.";
+    pub const FUNCTION_STORAGE_OVERFLOW_TIP: &str = "Avoid deeply nested or recursive cleo_call usage and return from active calls.";
+    pub const DUPLICATE_COPY_TIP: &str = "Remove duplicated CLEO.asi files from the game folder.";
+    pub const INVALID_BASS_VERSION_TIP: &str = "Replace bass.dll with the version bundled with CLEO 5.";
+    pub const PLUGIN_VERSION_MISMATCH_TIP: &str = "Update CLEO.asi or remove the newer plugin.";
+    pub const UNSUPPORTED_GAME_VERSION_TIP: &str = "Downgrade gta_sa.exe to GTA SA 1.0 US (Hoodlum or Compact).";
+    pub const UNEXPECTED_OPCODE_TIP: &str = "Check the script for a broken opcode or argument mismatch and fix it.";
+    pub const OPCODE_OUT_OF_RANGE_TIP: &str = "Check the opcode number; the script may be corrupt or for another game version.";
+    pub const OPCODE_NOT_FOUND_TIP: &str = "Install the plugin that provides this opcode, or fix the opcode number.";
+    pub const OPCODE_RETURN_MISMATCH_TIP: &str = "Match the number of return variables to the function's return values.";
+    pub const STACK_MISMATCH_TIP: &str = "Verify the calling convention and set pop to the number of bytes the callee cleans.";
+    pub const DEBUG_INFINITE_LOOP_TIP: &str = "Reduce work per frame or add wait 0; adjust DebugUtils.Limits.Command if intentional.";
+    pub const DEBUG_TIME_EXCEEDED_TIP: &str = "Spread work across frames or add wait 0; adjust DebugUtils.Limits.Time if intentional.";
 }
 
 // --------------------------------------------------------------- text formatting

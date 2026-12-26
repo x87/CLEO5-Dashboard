@@ -187,6 +187,11 @@ pub fn panel_color() -> ImColor32 {
     rgb(palette().panel)
 }
 
+/// The deepest background, for inset panes such as the error trace box.
+pub fn background_color() -> ImColor32 {
+    rgb(palette().bg)
+}
+
 pub fn text_color() -> ImColor32 {
     rgb(palette().text)
 }

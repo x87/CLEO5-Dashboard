@@ -1,4 +1,8 @@
 
+## 0.3.0
+
+- Add a handler for error messages display (requires CLEO 5.6.0 or later) with diagnostics info and additional controls
+
 ## 0.2.5
 
 - avoid unnecessary side-effects when processing the callbacks from CLEO 5
