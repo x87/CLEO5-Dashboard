@@ -1,4 +1,9 @@
 
+## 0.3.1
+
+- fix hook-install errors and duplicate callbacks after a device reset (e.g. Alt+Enter)
+- ignore the menu hotkey when Ctrl, Shift or Alt is held
+
 ## 0.3.0
 
 - Add a handler for error messages display (requires CLEO 5.6.0 or later) with diagnostics info and additional controls

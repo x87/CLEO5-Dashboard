@@ -403,17 +403,26 @@ fn ui_font_candidates() -> Vec<String> {
     candidates
 }
 
+/// Loaded once: the device-reset path re-runs `initialize`, and leaking another copy of the
+/// font file each time would grow the process by megabytes per Alt+Enter.
+static UI_FONT: std::sync::OnceLock<Option<(&'static [u8], String)>> =
+    std::sync::OnceLock::new();
+
 fn load_ui_font() -> Option<(&'static [u8], String)> {
-    for path in ui_font_candidates() {
-        if let Ok(bytes) = std::fs::read(&path) {
-            if bytes.len() > 1024 {
-                // ImGui keeps a pointer into the data for the process lifetime.
-                let leaked: &'static [u8] = Box::leak(bytes.into_boxed_slice());
-                return Some((leaked, path));
+    UI_FONT
+        .get_or_init(|| {
+            for path in ui_font_candidates() {
+                if let Ok(bytes) = std::fs::read(&path) {
+                    if bytes.len() > 1024 {
+                        // ImGui keeps a pointer into the data for the process lifetime.
+                        let leaked: &'static [u8] = Box::leak(bytes.into_boxed_slice());
+                        return Some((leaked, path));
+                    }
+                }
             }
-        }
-    }
-    None
+            None
+        })
+        .clone()
 }
 
 /// Register the fonts. The proportional one becomes font 0 (the default), the

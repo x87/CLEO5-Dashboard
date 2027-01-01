@@ -140,6 +140,7 @@ pub unsafe fn zero_mouse_delta() {
 }
 
 static ORIG_MOUSE_POLL: AtomicUsize = AtomicUsize::new(0);
+static INPUT_FREEZE_HOOK: AtomicBool = AtomicBool::new(false);
 
 /// `char __thiscall CPad::UpdateMouse(CPad* this)`: `this` arrives in ECX. The trampoline
 /// expects it there too, so the detour must pass it through explicitly instead of letting
@@ -163,6 +164,11 @@ unsafe extern "thiscall" fn mouse_poll_detour(this: *mut u8) -> u8 {
 }
 
 pub fn install_input_freeze_hook() -> bool {
+    // A device reset (Alt+Enter) runs `initialize` again; the detour is already in place.
+    if INPUT_FREEZE_HOOK.load(Ordering::Acquire) {
+        return true;
+    }
+
     unsafe {
         // hudhook already initialised MinHook; MH_ERROR_ALREADY_INITIALIZED is expected.
         let _ = hudhook::mh::MH_Initialize();
@@ -180,6 +186,7 @@ pub fn install_input_freeze_hook() -> bool {
             return false;
         }
 
+        INPUT_FREEZE_HOOK.store(true, Ordering::Release);
         true
     }
 }
@@ -192,28 +199,34 @@ pub fn install_iat_hooks() -> bool {
         };
 
         let base = module.0 as usize;
-        let mut hooked = 0;
 
         let clip_detour: ClipCursorFn = clip_cursor_detour;
         let cursor_detour: SetCursorPosFn = set_cursor_pos_detour;
 
+        let mut clip_hooked = false;
         if let Some(slot) = find_import_slot(base, "USER32.dll", "ClipCursor") {
             let old = patch_slot(slot, clip_detour as usize);
-            if old != clip_detour as usize {
+            if old == clip_detour as usize {
+                // Already redirected by an earlier `initialize`.
+                clip_hooked = true;
+            } else if old != 0 {
                 ORIG_CLIP_CURSOR.store(old, Ordering::Relaxed);
-                hooked |= 1;
+                clip_hooked = true;
             }
         }
 
+        let mut cursor_hooked = false;
         if let Some(slot) = find_import_slot(base, "USER32.dll", "SetCursorPos") {
             let old = patch_slot(slot, cursor_detour as usize);
-            if old != cursor_detour as usize {
+            if old == cursor_detour as usize {
+                cursor_hooked = true;
+            } else if old != 0 {
                 ORIG_SET_CURSOR_POS.store(old, Ordering::Relaxed);
-                hooked |= 2;
+                cursor_hooked = true;
             }
         }
 
-        hooked == 3
+        clip_hooked && cursor_hooked
     }
 }
 

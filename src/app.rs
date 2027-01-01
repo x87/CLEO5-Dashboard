@@ -2,6 +2,7 @@
 //! sheet and hands this frame's keys to the page that is up.
 
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Once;
 
 use hudhook::windows::Win32::System::SystemInformation::GetTickCount;
 use hudhook::*;
@@ -22,11 +23,19 @@ use crate::sdk::CLEO_GetVersionStr;
 use crate::strings;
 use crate::theme;
 use crate::threads;
-use crate::utils::{async_key_down, ptr_to_rust_str, settings_file_path};
+use crate::utils::{async_key_down, modifier_down, ptr_to_rust_str, settings_file_path};
 
 /// Minimum time between two accepted hotkey presses. A single tap can show up as two
 /// down-edges (key repeat, a remapper), which used to open the menu and close it again.
 const TOGGLE_COOLDOWN_MS: u32 = 250;
+
+/// Process-wide hooks and CLEO callbacks, installed on the first `initialize` only.
+///
+/// Switching between windowed and fullscreen resets the D3D9 device; hudhook throws the
+/// pipeline away and calls `initialize` again with a fresh ImGui context on the next
+/// Present. Re-running the installs would fail (the hooks are already in place) and
+/// register the callbacks a second time.
+static INSTALL_ONCE: Once = Once::new();
 
 /// Rising-edge detector for the menu hotkey, read straight from the keyboard state so it
 /// works while the game or the menu is busy, independently of ImGui input.
@@ -47,7 +56,9 @@ impl ToggleKeyState {
         }
     }
 
-    /// True on the frame the hotkey goes from up to down.
+    /// True on the frame the hotkey goes from up to down, without Ctrl, Shift or Alt held:
+    /// those combinations belong to the game and the desktop. The raw key state is still
+    /// tracked, so releasing a modifier while the key is held cannot fire the hotkey.
     fn pressed(&mut self, key: i32) -> bool {
         let down = async_key_down(key);
 
@@ -57,7 +68,7 @@ impl ToggleKeyState {
             return false;
         }
 
-        let edge = down && !self.was_down;
+        let edge = down && !self.was_down && !modifier_down();
         self.was_down = down;
         if !edge {
             return false;
@@ -168,8 +179,37 @@ impl ImguiRenderLoop for Dashboard {
         dashboard_log::configure();
         log::info!("log: {}", dashboard_log::destination());
 
-        // The Settings page only writes these keys when a row is edited.
-        settings::seed_defaults();
+        // Hooks and CLEO callbacks belong to the process, not to the device: a windowed/
+        // fullscreen switch resets the device and runs `initialize` again.
+        INSTALL_ONCE.call_once(|| {
+            // The Settings page only writes these keys when a row is edited.
+            settings::seed_defaults();
+
+            if !overlay::install_iat_hooks() {
+                log::warn!("could not redirect USER32 ClipCursor/SetCursorPos imports");
+            }
+            if !overlay::install_input_freeze_hook() {
+                log::warn!(
+                    "could not detour the mouse poll; Freeze game input will not stop mouse look"
+                );
+            }
+
+            // Opcode callbacks for the per-script debug view. They return immediately unless a
+            // script is being traced, so they cost one atomic load while nobody is debugging.
+            debug::install();
+
+            // Session callbacks for the diagnostic dump: the save slot a game session started
+            // from is reported once by CLEO, so the dump remembers it instead of guessing.
+            diagnostics::install();
+
+            // Takes over CLEO error presentation so the game keeps presenting frames while the
+            // error window is on screen.
+            errors::install();
+
+            if settings::get().open_on_start {
+                overlay::set_open(true);
+            }
+        });
 
         log::info!("initialize: first frame is drawing");
         theme::register_fonts(ctx);
@@ -201,29 +241,6 @@ impl ImguiRenderLoop for Dashboard {
 
         settings::apply(current);
         ctx.io_mut().font_global_scale = current.ui_scale;
-
-        if !overlay::install_iat_hooks() {
-            log::warn!("could not redirect USER32 ClipCursor/SetCursorPos imports");
-        }
-        if !overlay::install_input_freeze_hook() {
-            log::warn!("could not detour the mouse poll; Freeze game input will not stop mouse look");
-        }
-
-        // Opcode callbacks for the per-script debug view. They return immediately unless a
-        // script is being traced, so they cost one atomic load while nobody is debugging.
-        debug::install();
-
-        // Session callbacks for the diagnostic dump: the save slot a game session started
-        // from is reported once by CLEO, so the dump remembers it instead of guessing.
-        diagnostics::install();
-
-        // Takes over CLEO error presentation so the game keeps presenting frames while the
-        // error window is on screen.
-        errors::install();
-
-        if current.open_on_start {
-            overlay::set_open(true);
-        }
 
         log::info!("initialize: done");
     }

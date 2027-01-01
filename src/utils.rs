@@ -129,3 +129,31 @@ pub(crate) fn hex_address(value: usize) -> String {
 pub(crate) fn async_key_down(key: i32) -> bool {
     (unsafe { GetAsyncKeyState(key) }) as u16 & 0x8000 != 0
 }
+
+/// Whether Ctrl, Shift or Alt is held down. The left and right virtual keys are checked as
+/// well as the generic ones: `GetAsyncKeyState` does not always merge them.
+pub(crate) fn modifier_down() -> bool {
+    const VK_SHIFT: i32 = 0x10;
+    const VK_CONTROL: i32 = 0x11;
+    const VK_MENU: i32 = 0x12;
+    const VK_LSHIFT: i32 = 0xA0;
+    const VK_RSHIFT: i32 = 0xA1;
+    const VK_LCONTROL: i32 = 0xA2;
+    const VK_RCONTROL: i32 = 0xA3;
+    const VK_LMENU: i32 = 0xA4;
+    const VK_RMENU: i32 = 0xA5;
+
+    [
+        VK_SHIFT,
+        VK_CONTROL,
+        VK_MENU,
+        VK_LSHIFT,
+        VK_RSHIFT,
+        VK_LCONTROL,
+        VK_RCONTROL,
+        VK_LMENU,
+        VK_RMENU,
+    ]
+    .into_iter()
+    .any(async_key_down)
+}
